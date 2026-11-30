@@ -190,7 +190,7 @@ let sparks = 0;
 function sparkle(i){   // ประกายตามแนวเข็ม + รอบขอบตระกูลที่ชี้ + ระยิบรอบวง ราว 1.5 วินาที
   const w = document.getElementById('wheel'); if (!w) return;
   sparks++;
-  const mid = i * STEP + STEP / 2, frag = document.createDocumentFragment();
+  const mid = i * STEP + STEP / 2, frag = document.createDocumentFragment(), made = [];
   for (let k = 0; k < 24; k++) {
     const s = document.createElement('div'); s.className = 'wsp';
     let deg, r;
@@ -203,7 +203,7 @@ function sparkle(i){   // ประกายตามแนวเข็ม + ร
     s.style.setProperty('--s', (11 + Math.random() * 17).toFixed(0) + 'px');
     s.style.setProperty('--dl', (k < 8 ? k * 0.035 : Math.random() * 0.4).toFixed(2) + 's');
     s.style.setProperty('--d', (1.0 + Math.random() * 0.7).toFixed(2) + 's');
-    frag.appendChild(s);
+    frag.appendChild(s); made.push(s);
   }
   w.appendChild(frag);
   const seg = document.querySelector(`#wsvg .seg[data-i="${i}"]`);
@@ -211,8 +211,7 @@ function sparkle(i){   // ประกายตามแนวเข็ม + ร
   let g = document.getElementById('wglow');
   if (!g) { g = document.createElement('div'); g.id = 'wglow'; w.appendChild(g); }
   g.classList.remove('on'); void g.offsetWidth; g.classList.add('on');
-  setTimeout(() => w.querySelectorAll('.wsp').forEach(e => { if (!e.isConnected) return; const st = getComputedStyle(e); if (+st.opacity === 0) e.remove(); }), 2600);
-  setTimeout(() => w.querySelectorAll('.wsp').forEach(e => e.remove()), 4000);
+  setTimeout(() => made.forEach(e => e.remove()), 2600);   // ลบเฉพาะชุดนี้ (ชี้ติดกันหลายกลิ่น ชุดใหม่ไม่โดนตัดกลางคัน) · ดวงที่ช้าสุดจบราว 2.15 วินาที
 }
 let sparkTimer = 0;
 function pointScent(name, famTh){
