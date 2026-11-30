@@ -1,2 +1,6 @@
 # boom
-Boom live screen (transparent overlay for TikTok LIVE Studio)
+
+จอบูม (ผู้ช่วยเอไอของ ณา เพอร์ฟูม) แบบพื้นโปร่ง สำหรับแหล่ง "ลิงก์" ของ TikTok LIVE Studio
+
+- เปิด: `https://zamnaam-source.github.io/boom/#k=<รหัสจับคู่>` (รหัสอยู่ในหลังบ้าน "เครื่องเสียงบรูม" ปุ่ม คัดลอกลิงก์จอบูมพื้นโปร่ง)
+- ไฟล์ในนี้ประกอบจาก `livescreen/build_live.py` ในไฟล์งานบรูม — อย่าแก้ไฟล์ที่นี่ตรงๆ
