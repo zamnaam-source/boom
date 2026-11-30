@@ -87,6 +87,17 @@ body.debug #stage{outline:2px dashed rgba(255,0,0,.6)}
 html.link,html.link body{background:transparent!important}
 html.link #glow{display:none!important}
 html.link #fig video{-webkit-mask-image:none;mask-image:none;object-fit:contain}
+/* รุ่น 1.3 (เจ้าของสั่ง 30 พ.ย. 11:58): เข็มชี้กลิ่น (ตอนแนะนำกลิ่นและตอนเกมใบ้กลุ่มกลิ่น) → ประกายระยิบระยับ (หลังบ้านเล่นเสียง "ประกาย หรู" พร้อมกัน) */
+.wsp{position:absolute;width:var(--s,16px);height:var(--s,16px);margin:calc(var(--s,16px) / -2) 0 0 calc(var(--s,16px) / -2);pointer-events:none;opacity:0;z-index:3;
+  background:radial-gradient(circle,#fff 0 16%,rgba(255,238,178,.96) 30%,rgba(255,214,110,0) 70%);
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+  animation:wsp var(--d,1.3s) ease-out var(--dl,0s) forwards}
+@keyframes wsp{0%{opacity:0;transform:translate(0,0) scale(.2) rotate(0)}18%{opacity:1;transform:translate(calc(var(--dx) * .3),calc(var(--dy) * .3)) scale(1.15) rotate(40deg)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.45) rotate(150deg)}}
+#wheel .seg.flash{animation:segflash 1.3s ease-out}
+@keyframes segflash{0%{filter:brightness(1.1) saturate(1.1)}30%{filter:brightness(1.75) saturate(1.3)}100%{filter:brightness(1.1) saturate(1.1)}}
+#wglow{position:absolute;left:0;top:0;width:100%;height:100%;border-radius:50%;pointer-events:none;opacity:0}
+#wglow.on{animation:wglow 1.3s ease-out}
+@keyframes wglow{0%{opacity:0;box-shadow:0 0 0 0 rgba(255,226,140,0)}25%{opacity:1;box-shadow:0 0 44px 14px rgba(255,226,140,.55)}100%{opacity:0;box-shadow:0 0 80px 34px rgba(255,226,140,0)}}
 #lk{position:absolute;left:8px;bottom:6px;font:600 14px/1.3 sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:8px;display:none;z-index:9}
 body.debug #lk,body.nokey #lk{display:block}
 </style>
@@ -175,6 +186,35 @@ buildWheel();
 
 /* ---------- ชี้ตระกูลและชื่อกลิ่นที่บูมพูด (ใช้เมื่อหลังบ้านส่งข่าวมา) ---------- */
 let focusTimer = 0;
+let sparks = 0;
+function sparkle(i){   // ประกายตามแนวเข็ม + รอบขอบตระกูลที่ชี้ + ระยิบรอบวง ราว 1.5 วินาที
+  const w = document.getElementById('wheel'); if (!w) return;
+  sparks++;
+  const mid = i * STEP + STEP / 2, frag = document.createDocumentFragment();
+  for (let k = 0; k < 24; k++) {
+    const s = document.createElement('div'); s.className = 'wsp';
+    let deg, r;
+    if (k < 8) { deg = mid + (Math.random() - .5) * 6; r = 64 + k * 22; }
+    else if (k < 19) { deg = mid + (Math.random() - .5) * STEP * 1.7; r = 200 + Math.random() * 56; }
+    else { deg = Math.random() * 360; r = 248 + Math.random() * 14; }
+    const [x, y] = pt(r, deg), a = (deg - 90) * Math.PI / 180, out = 22 + Math.random() * 48;
+    s.style.left = x.toFixed(1) + 'px'; s.style.top = y.toFixed(1) + 'px';
+    s.style.setProperty('--dx', (Math.cos(a) * out).toFixed(1) + 'px'); s.style.setProperty('--dy', (Math.sin(a) * out).toFixed(1) + 'px');
+    s.style.setProperty('--s', (11 + Math.random() * 17).toFixed(0) + 'px');
+    s.style.setProperty('--dl', (k < 8 ? k * 0.035 : Math.random() * 0.4).toFixed(2) + 's');
+    s.style.setProperty('--d', (1.0 + Math.random() * 0.7).toFixed(2) + 's');
+    frag.appendChild(s);
+  }
+  w.appendChild(frag);
+  const seg = document.querySelector(`#wsvg .seg[data-i="${i}"]`);
+  if (seg) { seg.classList.remove('flash'); void seg.getBoundingClientRect(); seg.classList.add('flash'); }
+  let g = document.getElementById('wglow');
+  if (!g) { g = document.createElement('div'); g.id = 'wglow'; w.appendChild(g); }
+  g.classList.remove('on'); void g.offsetWidth; g.classList.add('on');
+  setTimeout(() => w.querySelectorAll('.wsp').forEach(e => { if (!e.isConnected) return; const st = getComputedStyle(e); if (+st.opacity === 0) e.remove(); }), 2600);
+  setTimeout(() => w.querySelectorAll('.wsp').forEach(e => e.remove()), 4000);
+}
+let sparkTimer = 0;
 function pointScent(name, famTh){
   const i = FAM.findIndex(f => f.th === famTh);
   const w = document.getElementById('wheel');
@@ -183,6 +223,7 @@ function pointScent(name, famTh){
   // หมุนเข็มทางที่ใกล้ที่สุด
   let target = i * STEP + STEP / 2; while (target - needleDeg > 180) target -= 360; while (needleDeg - target > 180) target += 360;
   setNeedle(target);
+  clearTimeout(sparkTimer); sparkTimer = setTimeout(() => sparkle(i), 520);   // ประกายตอนเข็มถึงตระกูล
   document.getElementById('hubName').textContent = name || '';
   w.classList.add('focus');
   clearTimeout(focusTimer); focusTimer = setTimeout(() => w.classList.remove('focus'), 45000);
@@ -385,7 +426,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {VERSION, LINK, showGift, showWinner, pointScent, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }};
+window.__brumeScreen = {VERSION, LINK, showGift, showWinner, pointScent, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
