@@ -138,7 +138,8 @@ body.debug #lk,body.nokey #lk{display:block}
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 1.5 · 5 ธ.ค. 2569';
+const VERSION = 'จอบูม รุ่น 1.6 · 5 ธ.ค. 2569';
+function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
 /* ---------- ย่อขยายกล่องออกแบบให้พอดีกับแหล่งลิงก์ ---------- */
@@ -269,7 +270,7 @@ let scardTimer = 0, lastScentAt = 0;
 function cardHideIn(ms){ clearTimeout(scardTimer); scardTimer = setTimeout(hideScentCard, ms); }
 function showTextCard(c){
   const box = document.getElementById('scard');
-  { const pb = document.getElementById('spic'); if (pb) pb.classList.remove('show', 'vid'); spicSlug = ''; try { document.getElementById('spVid').pause(); } catch (e) {} }   // รูปกลิ่นก่อนหน้าหายก่อน
+  { const pb = document.getElementById('spic'); if (pb) pb.classList.remove('show', 'vid'); spicSlug = ''; clipKill(); }   // รูปกลิ่นก่อนหน้าหายก่อน
   const fr = document.getElementById('scFr'); fr.textContent = c.fr; fr.classList.toggle('s', [...c.fr].length > 16);
   document.getElementById('scTh').textContent = c.th || '';
   const fam = document.getElementById('scFam'); fam.textContent = c.fam ? 'ตระกูล ' + c.fam : ''; fam.style.display = c.fam ? '' : 'none';
@@ -299,23 +300,47 @@ function preloadPics(list){   // โหลดรูปเก็บไว้ก�
 }
 mediaLoad(); setInterval(mediaLoad, 300000);
 let spicSlug = '';
+// รุ่น 1.6: ตัวเล่นคลิปใหม่ทุกครั้ง + รายงานกลับหลังบ้าน (ดูในบันทึก: 🎬 จอเล่นคลิป …)
+let clipSeq = 0, clipWd = 0;
+const clipLog = [];
+function clipKill(){
+  clipSeq++; clearInterval(clipWd);
+  const box = document.getElementById('spic'); if (!box) return;
+  for (const v of [...box.querySelectorAll('video')]) { try { v.onplaying = v.onerror = v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
+  box.classList.remove('vid');
+}
+function clipReport(slug, st, extra){
+  const m = Object.assign({type:'clip', slug, st, at:Date.now()}, extra || {});
+  clipLog.push(m); if (clipLog.length > 60) clipLog.shift();
+  try { if (link.mq && link.key) link.mq.pub('brume/' + link.key + '/scr', JSON.stringify(m)); } catch (e) {}
+}
 function showPic(c){   // คืนค่า true = ขึ้นรูปหรือคลิปแล้ว
   const slug = c && c.slug; if (!slug) return false;
   if (media.img && !media.img.has(slug) && !media.vid.has(slug)) return false;
-  const box = document.getElementById('spic'), img = document.getElementById('spImg'), vid = document.getElementById('spVid');
+  const box = document.getElementById('spic'), img = document.getElementById('spImg');
   const hasImg = !media.img || media.img.has(slug), hasVid = media.vid.has(slug);
+  clipKill();   // คลิปของกลิ่นก่อนหน้าหายทันที ไม่ค้าง
   spicSlug = slug;
   const fail = () => { if (spicSlug !== slug) return; box.classList.remove('show', 'vid'); showTextCard(c); };
   img.onerror = () => { if (spicSlug === slug && !box.classList.contains('vid')) fail(); };
+  if (hasImg) img.src = NOTES + slug + '.jpg';   // รูปของกลิ่นใหม่ขึ้นก่อน (อยู่ใต้คลิป) · คลิปโผล่เมื่อเล่นได้จริง
   if (hasVid) {
-    box.classList.add('vid');
-    vid.onerror = () => { if (spicSlug !== slug) return; box.classList.remove('vid'); if (hasImg) img.src = NOTES + slug + '.jpg'; else fail(); };
-    vid.onended = () => { if (spicSlug === slug && hasImg) { img.src = NOTES + slug + '.jpg'; box.classList.remove('vid'); } };
-    vid.src = NOTES + slug + '.mp4'; try { vid.currentTime = 0; } catch (e) {} vid.play().catch(() => {});
-  } else {
-    box.classList.remove('vid'); try { vid.pause(); } catch (e) {}
-    img.src = NOTES + slug + '.jpg';
-  }
+    const my = clipSeq, t0 = Date.now(), v = document.createElement('video');
+    v.id = 'spVid'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    let ok = false, slow = false, lastT = -1, still = 0;
+    v.onplaying = () => { if (my !== clipSeq) return; box.classList.add('vid'); if (!ok) { ok = true; clipReport(slug, 'play', {ms:Date.now() - t0}); } };
+    v.onerror = () => { if (my !== clipSeq) return; clipKill(); if (!hasImg) fail(); clipReport(slug, 'err'); };
+    v.onended = () => { if (my !== clipSeq) return; clearInterval(clipWd); box.classList.remove('vid'); clipReport(slug, 'end'); };   // จบคลิป → เห็นรูป
+    box.appendChild(v); v.src = NOTES + slug + '.mp4'; v.play().catch(() => {});
+    clipWd = setInterval(() => {
+      if (my !== clipSeq || v.ended) { clearInterval(clipWd); return; }
+      if (!ok && !slow && Date.now() - t0 > 3500) { slow = true; clipReport(slug, 'slow'); }
+      const tt = v.currentTime;
+      if (ok && box.classList.contains('vid') && !v.paused && tt === lastT) { if (++still >= 3) { box.classList.remove('vid'); still = 0; clipReport(slug, 'stall', {t:+tt.toFixed(1)}); } }
+      else still = 0;
+      lastT = tt;
+    }, 800);
+  } else if (!hasImg) { fail(); return true; }
   document.getElementById('scard').classList.remove('show');
   box.classList.add('show');
   cardHideIn(60000);
@@ -330,7 +355,7 @@ function hideScentCard(){
   clearTimeout(scardTimer); spicSlug = '';
   document.getElementById('scard').classList.remove('show');
   const box = document.getElementById('spic'); if (box) box.classList.remove('show');
-  try { document.getElementById('spVid').pause(); } catch (e) {}
+  clipKill();
 }
 /* ---------- การ์ดคนส่งของขวัญ (ผู้ให้รางวัล) ---------- */
 let giftTimer = 0, giftWait = null;
@@ -393,9 +418,9 @@ function onMsg(m){
   else if (m.type === 'winner') showWinner(m);
   else if (m.type === 'scent') { pointScent(m.name, m.fam); if (m.card) showScentCard(m.card); }
   else if (m.type === 'cardoff') hideScentCard();
-  else if (m.type === 'reload' && m.ver && m.ver !== VERSION) {   // รุ่น 1.4: หลังบ้านบอกให้โหลดจอรุ่นใหม่ (ไม่เกิน 1 ครั้งใน 10 นาที กันวน)
+  else if (m.type === 'reload' && m.ver && m.ver !== VERSION && scrVerNum(m.ver) > scrVerNum(VERSION)) {   // รุ่น 1.4: หลังบ้านบอกให้โหลดจอรุ่นใหม่ (ไม่เกิน 1 ครั้งใน 10 นาที กันวน) · รุ่น 1.6: หลังบ้านรุ่นเก่าขอรุ่นที่เก่ากว่า → ไม่โหลด
     let last = 0; try { last = +sessionStorage.getItem('brume-reload') || 0; } catch (e) {}
-    if (Date.now() - last > 600000) { try { sessionStorage.setItem('brume-reload', String(Date.now())); } catch (e) {} setTimeout(() => location.reload(), 300); }
+    if (Date.now() - last > 600000) { try { sessionStorage.setItem('brume-reload', String(Date.now())); } catch (e) {} setTimeout(() => location.replace(location.pathname + '?v=' + Date.now() + location.hash), 300); }   // ?v= กันได้หน้าเก่าจากแคช
   }
   else if (m.type === 'say' || m.type === 'resume') { if (m.type === 'say' && Date.now() - lastScentAt > 1500) hideScentCard(); lastSayAt = Date.now(); setTalk(true); clearTimeout(talkTimer); talkTimer = setTimeout(() => setTalk(false), 180000); }
   else if (m.type === 'hb') {   // รุ่น 1.3: สัญญาณชีพจากหลังบ้านทุก 5 วินาที แก้สถานะปากค้าง (ข่าวหายระหว่างทาง)
@@ -520,7 +545,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
+window.__brumeScreen = {clipLog, clipKill, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
