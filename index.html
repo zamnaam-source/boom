@@ -99,6 +99,12 @@ html.link #fig video{-webkit-mask-image:none;mask-image:none;object-fit:contain}
 #wglow.on{animation:wglow 1.3s ease-out}
 @keyframes wglow{0%{opacity:0;box-shadow:0 0 0 0 rgba(255,226,140,0)}25%{opacity:1;box-shadow:0 0 44px 14px rgba(255,226,140,.55)}100%{opacity:0;box-shadow:0 0 80px 34px rgba(255,226,140,0)}}
 /* รุ่น 1.4 (เจ้าของสั่ง 2 ธ.ค. 23:14): การ์ดกลิ่นขึ้นตอนบูมแนะนำ ทับวงล้อด้านซ้าย หายเมื่อจบกลิ่นนั้น */
+/* รุ่น 1.5 (ข้อ 9 · 5 ธ.ค.): รูปโน้ตกลิ่น หรือคลิปกลิ่น 15 วินาที (เมื่อมีแล้ว) ขึ้นแทนการ์ดตัวหนังสือ ตอนบูมพูดถึงกลิ่นนั้น */
+#spic{position:absolute;left:20px;top:20px;width:560px;height:560px;border-radius:30px;overflow:hidden;background:#140c06;border:3px solid #d9b25c;box-shadow:0 0 0 5px rgba(40,24,10,.55),0 18px 46px rgba(0,0,0,.5);opacity:0;transform:scale(.94);transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.2,.4,1);pointer-events:none}
+#spic.show{opacity:1;transform:none}
+#spic img,#spic video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:block}
+#spic video{opacity:0;transition:opacity .3s linear}
+#spic.vid video{opacity:1}
 #scard{position:absolute;left:36px;top:52px;width:528px;opacity:0;transform:translateY(24px) scale(.96);transition:opacity .45s ease,transform .55s cubic-bezier(.2,1.25,.4,1);pointer-events:none}
 #scard.show{opacity:1;transform:none}
 #scard .card{position:relative;padding:22px 30px 24px;border-radius:34px;background:linear-gradient(165deg,rgba(58,34,16,.99),rgba(28,16,8,.99));border:3px solid #d9b25c;box-shadow:0 0 0 5px rgba(217,178,92,.16),0 16px 40px rgba(0,0,0,.5)}
@@ -126,12 +132,13 @@ body.debug #lk,body.nokey #lk{display:block}
     <div id="tag">brume ผู้ช่วย ai</div>
   </div>
   <div id="scard"><div class="card"><div class="lab">✨ บูมแนะนำกลิ่น <span class="new">กลิ่นใหม่</span></div><div class="fr" id="scFr"></div><div class="th" id="scTh"></div><div class="chips"><span id="scFam"></span><span id="scSex"></span></div><div class="feel" id="scFeel"></div><div class="mood" id="scMood"></div></div></div>
+  <div id="spic"><img id="spImg" alt=""><video id="spVid" muted playsinline preload="auto"></video></div>
   <div id="gift"><div class="card"><img class="ava" id="gAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="gAva0"></div><div style="min-width:0"><div class="who" id="gWho"></div><div class="uid" id="gUid"></div><div class="thx">ขอบคุณสำหรับของขวัญค่ะ</div><div class="items" id="gItems"></div></div></div></div>
   <div id="win"><div class="card"><div class="head">🏆 ผู้ได้รับรางวัล · ตอบถูกคนแรก</div><div class="row"><img class="ava" id="wAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="wAva0"></div><div style="min-width:0"><div class="who" id="wWho"></div><div class="uid" id="wUid"></div><div class="ans">คำตอบ: <b id="wAns"></b></div></div></div></div></div>
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 1.4 · 2 ธ.ค. 2569';
+const VERSION = 'จอบูม รุ่น 1.5 · 5 ธ.ค. 2569';
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
 /* ---------- ย่อขยายกล่องออกแบบให้พอดีกับแหล่งลิงก์ ---------- */
@@ -257,11 +264,12 @@ function setAva(imgId, phId, url, name){
   img.onerror = fallback;
   if (url) { img.style.display = ''; ph.style.display = 'none'; img.src = url; } else fallback();
 }
-/* ---------- รุ่น 1.4: การ์ดกลิ่นตอนบูมแนะนำ ---------- */
-let scardTimer = 0;
-function showScentCard(c){
-  if (!c || !c.fr) return;
+/* ---------- รุ่น 1.4: การ์ดกลิ่นตอนบูมแนะนำ · รุ่น 1.5: รูปโน้ตกลิ่นขึ้นแทน (ถ้ามีรูป) ---------- */
+let scardTimer = 0, lastScentAt = 0;
+function cardHideIn(ms){ clearTimeout(scardTimer); scardTimer = setTimeout(hideScentCard, ms); }
+function showTextCard(c){
   const box = document.getElementById('scard');
+  { const pb = document.getElementById('spic'); if (pb) pb.classList.remove('show', 'vid'); spicSlug = ''; try { document.getElementById('spVid').pause(); } catch (e) {} }   // รูปกลิ่นก่อนหน้าหายก่อน
   const fr = document.getElementById('scFr'); fr.textContent = c.fr; fr.classList.toggle('s', [...c.fr].length > 16);
   document.getElementById('scTh').textContent = c.th || '';
   const fam = document.getElementById('scFam'); fam.textContent = c.fam ? 'ตระกูล ' + c.fam : ''; fam.style.display = c.fam ? '' : 'none';
@@ -270,9 +278,60 @@ function showScentCard(c){
   document.getElementById('scMood').textContent = c.mood || '';
   box.classList.toggle('isnew', !!c.isNew);
   box.classList.add('show');
-  clearTimeout(scardTimer); scardTimer = setTimeout(() => box.classList.remove('show'), 60000);
+  cardHideIn(60000);
 }
-function hideScentCard(){ clearTimeout(scardTimer); document.getElementById('scard').classList.remove('show'); }
+// รุ่น 1.5: ไฟล์อยู่ในโฟลเดอร์ notes ของหน้าเว็บนี้บนกิตฮับ · notes/<ชื่อไฟล์>.jpg = รูป · notes/<ชื่อไฟล์>.mp4 = คลิป 15 วินาที
+// รายชื่อไฟล์ที่มีอยู่จริงอยู่ใน notes/media.json ({"img":[...],"vid":[...]}) · เพิ่มคลิปทีหลัง: วางไฟล์ .mp4 แล้วเพิ่มชื่อในช่อง vid → จอเล่นคลิปแทนรูปเอง ไม่ต้องแก้หลังบ้าน
+const NOTES = window.__BRUME_NOTES || (LINK ? 'notes/' : 'https://zamnaam-source.github.io/boom/notes/');
+const media = {img:null, vid:new Set(), at:0};
+function mediaLoad(){
+  fetch(NOTES + 'media.json?t=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
+    if (!j) return;
+    const first = !media.img;
+    media.img = new Set(j.img || []); media.vid = new Set(j.vid || []); media.at = Date.now();
+    if (first) preloadPics([...media.img]);
+  }).catch(() => {});
+}
+function preloadPics(list){   // โหลดรูปเก็บไว้ก่อน ทีละรูป รูปขึ้นจอได้ทันทีตอนบูมพูดถึง
+  let i = 0;
+  const next = () => { if (i >= list.length) return; const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 150); im.src = NOTES + list[i++] + '.jpg'; };
+  setTimeout(next, 4000);
+}
+mediaLoad(); setInterval(mediaLoad, 300000);
+let spicSlug = '';
+function showPic(c){   // คืนค่า true = ขึ้นรูปหรือคลิปแล้ว
+  const slug = c && c.slug; if (!slug) return false;
+  if (media.img && !media.img.has(slug) && !media.vid.has(slug)) return false;
+  const box = document.getElementById('spic'), img = document.getElementById('spImg'), vid = document.getElementById('spVid');
+  const hasImg = !media.img || media.img.has(slug), hasVid = media.vid.has(slug);
+  spicSlug = slug;
+  const fail = () => { if (spicSlug !== slug) return; box.classList.remove('show', 'vid'); showTextCard(c); };
+  img.onerror = () => { if (spicSlug === slug && !box.classList.contains('vid')) fail(); };
+  if (hasVid) {
+    box.classList.add('vid');
+    vid.onerror = () => { if (spicSlug !== slug) return; box.classList.remove('vid'); if (hasImg) img.src = NOTES + slug + '.jpg'; else fail(); };
+    vid.onended = () => { if (spicSlug === slug && hasImg) { img.src = NOTES + slug + '.jpg'; box.classList.remove('vid'); } };
+    vid.src = NOTES + slug + '.mp4'; try { vid.currentTime = 0; } catch (e) {} vid.play().catch(() => {});
+  } else {
+    box.classList.remove('vid'); try { vid.pause(); } catch (e) {}
+    img.src = NOTES + slug + '.jpg';
+  }
+  document.getElementById('scard').classList.remove('show');
+  box.classList.add('show');
+  cardHideIn(60000);
+  return true;
+}
+function showScentCard(c){
+  if (!c || !c.fr) return;
+  lastScentAt = Date.now();
+  if (!showPic(c)) showTextCard(c);
+}
+function hideScentCard(){
+  clearTimeout(scardTimer); spicSlug = '';
+  document.getElementById('scard').classList.remove('show');
+  const box = document.getElementById('spic'); if (box) box.classList.remove('show');
+  try { document.getElementById('spVid').pause(); } catch (e) {}
+}
 /* ---------- การ์ดคนส่งของขวัญ (ผู้ให้รางวัล) ---------- */
 let giftTimer = 0, giftWait = null;
 function showGift(g){
@@ -338,13 +397,13 @@ function onMsg(m){
     let last = 0; try { last = +sessionStorage.getItem('brume-reload') || 0; } catch (e) {}
     if (Date.now() - last > 600000) { try { sessionStorage.setItem('brume-reload', String(Date.now())); } catch (e) {} setTimeout(() => location.reload(), 300); }
   }
-  else if (m.type === 'say' || m.type === 'resume') { lastSayAt = Date.now(); setTalk(true); clearTimeout(talkTimer); talkTimer = setTimeout(() => setTalk(false), 180000); }
+  else if (m.type === 'say' || m.type === 'resume') { if (m.type === 'say' && Date.now() - lastScentAt > 1500) hideScentCard(); lastSayAt = Date.now(); setTalk(true); clearTimeout(talkTimer); talkTimer = setTimeout(() => setTalk(false), 180000); }
   else if (m.type === 'hb') {   // รุ่น 1.3: สัญญาณชีพจากหลังบ้านทุก 5 วินาที แก้สถานะปากค้าง (ข่าวหายระหว่างทาง)
     const talking = document.body.classList.contains('talk');
     if (m.talk && !talking) { lastSayAt = Date.now(); setTalk(true); clearTimeout(talkTimer); talkTimer = setTimeout(() => setTalk(false), 180000); }
     else if (!m.talk && talking && Date.now() - lastSayAt > 1500) { setTalk(false); clearTimeout(talkTimer); }
   }
-  else if (m.type === 'end' || m.type === 'pause') { setTalk(false); clearTimeout(talkTimer); if (m.type === 'end') hideScentCard(); }
+  else if (m.type === 'end' || m.type === 'pause') { setTalk(false); clearTimeout(talkTimer); if (m.type === 'end') cardHideIn(6000); }   // รุ่น 1.5: จบแล้วรูปค้างให้ดูอีก 6 วินาที
 }
 let talkTimer = 0, lastSayAt = 0, handled = 0;
 function setBg(mode){ const h = document.documentElement; h.classList.remove('bg-dark', 'bg-green'); if (mode === 'dark' || mode === 'green') h.classList.add('bg-' + mode); }
@@ -461,7 +520,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
+window.__brumeScreen = {VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
