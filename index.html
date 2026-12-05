@@ -301,7 +301,7 @@ function preloadPics(list){   // โหลดรูปเก็บไว้ก�
 mediaLoad(); setInterval(mediaLoad, 300000);
 let spicSlug = '';
 // รุ่น 1.6: ตัวเล่นคลิปใหม่ทุกครั้ง + รายงานกลับหลังบ้าน (ดูในบันทึก: 🎬 จอเล่นคลิป …)
-let clipSeq = 0, clipWd = 0;
+let clipSeq = 0, clipWd = 0, clipLast = {slug:'', at:0, end:0};   // รุ่น 1.6: คลิปล่าสุด (กันเล่นซ้ำกลิ่นเดิม)
 const clipLog = [];
 function clipKill(){
   clipSeq++; clearInterval(clipWd);
@@ -319,18 +319,25 @@ function showPic(c){   // คืนค่า true = ขึ้นรูปหร�
   if (media.img && !media.img.has(slug) && !media.vid.has(slug)) return false;
   const box = document.getElementById('spic'), img = document.getElementById('spImg');
   const hasImg = !media.img || media.img.has(slug), hasVid = media.vid.has(slug);
+  // รุ่น 1.6 (เจ้าของแจ้ง 5 ธ.ค. 21:42 คลิปแซฟรอง ซูเคร วนซ้ำ 2 รอบ): พูดถึงกลิ่นเดิมซ้ำภายใน 45 วินาที → คลิปที่เล่นอยู่เล่นต่อ · เล่นจบแล้วขึ้นรูปแทน ไม่เริ่มคลิปใหม่
+  if (hasVid && clipLast.slug === slug && Date.now() - (clipLast.end || clipLast.at) < 45000) {
+    const cur = box.querySelector('video');
+    if (cur && !cur.ended && spicSlug === slug) { box.classList.add('show'); cardHideIn(60000); clipReport(slug, 'keep'); return true; }
+    clipKill(); spicSlug = slug; if (hasImg) img.src = NOTES + slug + '.jpg';
+    document.getElementById('scard').classList.remove('show'); box.classList.add('show'); cardHideIn(60000); clipReport(slug, 'again'); return true;
+  }
   clipKill();   // คลิปของกลิ่นก่อนหน้าหายทันที ไม่ค้าง
   spicSlug = slug;
   const fail = () => { if (spicSlug !== slug) return; box.classList.remove('show', 'vid'); showTextCard(c); };
   img.onerror = () => { if (spicSlug === slug && !box.classList.contains('vid')) fail(); };
   if (hasImg) img.src = NOTES + slug + '.jpg';   // รูปของกลิ่นใหม่ขึ้นก่อน (อยู่ใต้คลิป) · คลิปโผล่เมื่อเล่นได้จริง
   if (hasVid) {
-    const my = clipSeq, t0 = Date.now(), v = document.createElement('video');
+    const my = clipSeq, t0 = Date.now(), v = document.createElement('video'); clipLast = {slug, at:t0, end:0};
     v.id = 'spVid'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
     let ok = false, slow = false, lastT = -1, still = 0;
     v.onplaying = () => { if (my !== clipSeq) return; box.classList.add('vid'); if (!ok) { ok = true; clipReport(slug, 'play', {ms:Date.now() - t0}); } };
     v.onerror = () => { if (my !== clipSeq) return; clipKill(); if (!hasImg) fail(); clipReport(slug, 'err'); };
-    v.onended = () => { if (my !== clipSeq) return; clearInterval(clipWd); box.classList.remove('vid'); clipReport(slug, 'end'); };   // จบคลิป → เห็นรูป
+    v.onended = () => { if (my !== clipSeq) return; clearInterval(clipWd); box.classList.remove('vid'); clipLast.end = Date.now(); clipReport(slug, 'end'); };   // จบคลิป → เห็นรูป
     box.appendChild(v); v.src = NOTES + slug + '.mp4'; v.play().catch(() => {});
     clipWd = setInterval(() => {
       if (my !== clipSeq || v.ended) { clearInterval(clipWd); return; }
