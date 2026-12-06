@@ -118,6 +118,30 @@ html.link #fig video{-webkit-mask-image:none;mask-image:none;object-fit:contain}
 #scard .chips span{color:#fff3d2;background:rgba(217,178,92,.18);border:1.5px solid rgba(217,178,92,.55);border-radius:999px;padding:4px 14px;font-size:24px;font-weight:500}
 #scard .feel{color:#f7e2a8;font-weight:500;font-size:28px;margin-top:14px}
 #scard .mood{color:#ead9b4;font-size:26px;line-height:1.4;margin-top:10px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+/* รุ่น 1.7 (เจ้าของสั่ง 6 ธ.ค. 16:52): คลิปแนวนอน 16:9 เต็มจอ บูมย่อเป็นวงกลมมุมขวาล่าง ยังเห็นบูมพูด · คลิปจัตุรัสใช้แบบเดิม */
+#spic{z-index:4}
+#scard{z-index:4}
+#gift,#win{z-index:10}
+#wheel{transition:opacity .45s ease}
+#brume{transform-origin:0 0;clip-path:circle(440px at 210px 165px);transition:transform .65s cubic-bezier(.3,1,.4,1),clip-path .65s ease;z-index:6}
+#tag{transition:opacity .3s ease}
+#spic{transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.2,.4,1),left .55s ease,top .55s ease,width .55s ease,height .55s ease,border-radius .55s ease}
+#spic.clip img{display:none}
+body.wide #spic{left:28px;top:12px;width:1024px;height:576px;border-radius:24px}
+body.wide #wheel{opacity:0}
+body.wide #scard{display:none}
+body.wide #brume{transform:translate(160.8px,299.2px) scale(0.7200);clip-path:circle(150px at 210px 165px)}
+body.wide #tag{opacity:0}
+#bdisc,#bring{position:absolute;left:810px;top:346px;width:224px;height:224px;border-radius:50%;pointer-events:none;opacity:0;box-sizing:border-box}
+#bdisc{z-index:5;background:radial-gradient(circle at 50% 42%,#5d3d24 0%,#2c1b0e 64%,#1b1008 100%);transition:opacity .35s ease .25s}
+#bring{z-index:7;border:4px solid #d9b25c;box-shadow:0 0 0 4px rgba(40,24,10,.55),0 10px 26px rgba(0,0,0,.5);transform:scale(.86);transition:opacity .4s ease .2s,transform .5s cubic-bezier(.2,1.3,.4,1) .2s}
+body.wide #bdisc{opacity:1}
+body.wide #bring{opacity:1;transform:none}
+body.wide.talk #bring{animation:ringpulse 1.1s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 4px rgba(40,24,10,.55),0 0 0 0 rgba(255,222,150,0)}50%{box-shadow:0 0 0 4px rgba(40,24,10,.55),0 0 20px 7px rgba(255,222,150,.5)}}
+#bname{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);white-space:nowrap;padding:3px 16px 5px;border-radius:999px;background:rgba(52,30,17,.95);border:2px solid #c9a04a;color:#f4e2ad;font-weight:600;font-size:21px;line-height:1.2}
+#vcache{position:absolute;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
+#vcache video{width:2px;height:2px}
 #lk{position:absolute;left:8px;bottom:6px;font:600 14px/1.3 sans-serif;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:8px;display:none;z-index:9}
 body.debug #lk,body.nokey #lk{display:block}
 </style>
@@ -132,13 +156,14 @@ body.debug #lk,body.nokey #lk{display:block}
     <div id="tag">brume ผู้ช่วย ai</div>
   </div>
   <div id="scard"><div class="card"><div class="lab">✨ บูมแนะนำกลิ่น <span class="new">กลิ่นใหม่</span></div><div class="fr" id="scFr"></div><div class="th" id="scTh"></div><div class="chips"><span id="scFam"></span><span id="scSex"></span></div><div class="feel" id="scFeel"></div><div class="mood" id="scMood"></div></div></div>
-  <div id="spic"><img id="spImg" alt=""><video id="spVid" muted playsinline preload="auto"></video></div>
+  <div id="spic"><img id="spImg" alt=""></div>
+  <div id="bdisc"></div><div id="bring"><div id="bname">บูม</div></div><div id="vcache"></div>
   <div id="gift"><div class="card"><img class="ava" id="gAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="gAva0"></div><div style="min-width:0"><div class="who" id="gWho"></div><div class="uid" id="gUid"></div><div class="thx">ขอบคุณสำหรับของขวัญค่ะ</div><div class="items" id="gItems"></div></div></div></div>
   <div id="win"><div class="card"><div class="head">🏆 ผู้ได้รับรางวัล · ตอบถูกคนแรก</div><div class="row"><img class="ava" id="wAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="wAva0"></div><div style="min-width:0"><div class="who" id="wWho"></div><div class="uid" id="wUid"></div><div class="ans">คำตอบ: <b id="wAns"></b></div></div></div></div></div>
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 1.6 · 5 ธ.ค. 2569';
+const VERSION = 'จอบูม รุ่น 1.7 · 6 ธ.ค. 2569';
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -270,7 +295,7 @@ let scardTimer = 0, lastScentAt = 0;
 function cardHideIn(ms){ clearTimeout(scardTimer); scardTimer = setTimeout(hideScentCard, ms); }
 function showTextCard(c){
   const box = document.getElementById('scard');
-  { const pb = document.getElementById('spic'); if (pb) pb.classList.remove('show', 'vid'); spicSlug = ''; clipKill(); }   // รูปกลิ่นก่อนหน้าหายก่อน
+  { const pb = document.getElementById('spic'); if (pb) pb.classList.remove('show', 'vid', 'clip'); spicSlug = ''; clipKill(); setWide(false); }   // รูปกลิ่นก่อนหน้าหายก่อน
   const fr = document.getElementById('scFr'); fr.textContent = c.fr; fr.classList.toggle('s', [...c.fr].length > 16);
   document.getElementById('scTh').textContent = c.th || '';
   const fam = document.getElementById('scFam'); fam.textContent = c.fam ? 'ตระกูล ' + c.fam : ''; fam.style.display = c.fam ? '' : 'none';
@@ -284,12 +309,12 @@ function showTextCard(c){
 // รุ่น 1.5: ไฟล์อยู่ในโฟลเดอร์ notes ของหน้าเว็บนี้บนกิตฮับ · notes/<ชื่อไฟล์>.jpg = รูป · notes/<ชื่อไฟล์>.mp4 = คลิป 15 วินาที
 // รายชื่อไฟล์ที่มีอยู่จริงอยู่ใน notes/media.json ({"img":[...],"vid":[...]}) · เพิ่มคลิปทีหลัง: วางไฟล์ .mp4 แล้วเพิ่มชื่อในช่อง vid → จอเล่นคลิปแทนรูปเอง ไม่ต้องแก้หลังบ้าน
 const NOTES = window.__BRUME_NOTES || (LINK ? 'notes/' : 'https://zamnaam-source.github.io/boom/notes/');
-const media = {img:null, vid:new Set(), at:0};
+const media = {img:null, vid:new Set(), wide:new Set(), at:0};
 function mediaLoad(){
   fetch(NOTES + 'media.json?t=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
     if (!j) return;
     const first = !media.img;
-    media.img = new Set(j.img || []); media.vid = new Set(j.vid || []); media.at = Date.now();
+    media.img = new Set(j.img || []); media.vid = new Set(j.vid || []); media.wide = new Set(j.wide || []); media.at = Date.now();
     if (first) preloadPics([...media.img]);
   }).catch(() => {});
 }
@@ -304,9 +329,9 @@ let spicSlug = '';
 let clipSeq = 0, clipWd = 0, clipLast = {slug:'', at:0, end:0};   // รุ่น 1.6: คลิปล่าสุด (กันเล่นซ้ำกลิ่นเดิม)
 const clipLog = [];
 function clipKill(){
-  clipSeq++; clearInterval(clipWd);
+  clipSeq++; clearInterval(clipWd); clearTimeout(clipHold);
   const box = document.getElementById('spic'); if (!box) return;
-  for (const v of [...box.querySelectorAll('video')]) { try { v.onplaying = v.onerror = v.onended = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
+  for (const v of [...box.querySelectorAll('video')]) { try { v.onplaying = v.onerror = v.onended = v.onloadedmetadata = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
   box.classList.remove('vid');
 }
 function clipReport(slug, st, extra){
@@ -314,40 +339,101 @@ function clipReport(slug, st, extra){
   clipLog.push(m); if (clipLog.length > 60) clipLog.shift();
   try { if (link.mq && link.key) link.mq.pub('brume/' + link.key + '/scr', JSON.stringify(m)); } catch (e) {}
 }
-function showPic(c){   // คืนค่า true = ขึ้นรูปหรือคลิปแล้ว
+// รุ่น 1.7 (เจ้าของสั่ง 6 ธ.ค. 16:52): กลิ่นที่มีคลิป ขึ้นคลิปอย่างเดียว ไม่ขึ้นรูปเลย (โน้ตอยู่ในคลิปแล้ว)
+// · หลังบ้านบอกล่วงหน้าตั้งแต่ข้อความถอดเสียงมีชื่อกลิ่น (prefetch) → จอโหลดคลิปรอไว้ คลิปเริ่มทันทีตอนบูมพูดชื่อกลิ่น
+// · กลิ่นเดิมซ้ำ: คลิปเล่นอยู่ → เล่นต่อ · จบแล้ว → เล่นคลิปใหม่ตั้งแต่ต้น (ไม่ขึ้นรูปเดิม)
+// · หลังบ้านบอกความยาวท่อนเสียงของกลิ่นนั้น (dur) → ปรับความเร็วคลิป 0.8–1.25 เท่า ให้คลิปจบพร้อมเสียงบูม
+// · คลิปแนวนอน (กว้างกว่าสูง 1.3 เท่าขึ้นไป หรือมีชื่อในช่อง wide ของ media.json) → กล่องกว้าง 16:9 บูมย่อเป็นวงกลม
+const clipCache = new Map();   // slug → video ที่โหลดรอไว้
+let clipHold = 0, clipEndHide = false, clipStartWall = 0;
+function clipIsWide(slug, v){ return media.wide.has(slug) || !!(v && v.videoWidth && v.videoHeight && v.videoWidth / v.videoHeight > 1.3); }
+function clipNewVideo(slug){
+  const v = document.createElement('video');
+  v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  v.src = NOTES + slug + '.mp4';
+  return v;
+}
+function clipPrefetch(slug){
+  if (!slug || !media.vid.has(slug) || clipCache.has(slug) || (spicSlug === slug && document.querySelector('#spic video'))) return false;
+  const v = clipNewVideo(slug);
+  document.getElementById('vcache').appendChild(v);
+  try { v.load(); } catch (e) {}
+  clipCache.set(slug, {v, at:Date.now()});
+  while (clipCache.size > 4) { const k = clipCache.keys().next().value, o = clipCache.get(k); clipCache.delete(k); try { o.v.removeAttribute('src'); o.v.load(); } catch (e) {} o.v.remove(); }
+  clipReport(slug, 'pre');
+  return true;
+}
+function clipRate(v, dur){
+  const d = +dur, len = v.duration && isFinite(v.duration) ? v.duration : 15;
+  if (!(d > 2)) return 1;
+  return Math.max(0.8, Math.min(1.25, len / d));
+}
+// หลังบ้านเพิ่งรู้ความยาวท่อนเสียงของกลิ่นที่กำลังเล่น (ชื่อกลิ่นถัดไปมาถึงแล้ว) → ปรับความเร็วคลิปที่เหลือให้จบพร้อมเสียง
+function clipRateUpdate(slug, dur){
+  const v = document.querySelector('#spic video');
+  if (!v || spicSlug !== slug || v.ended || !(dur > 2) || !clipStartWall) return false;
+  const left = dur - (Date.now() - clipStartWall) / 1000, rest = (v.duration && isFinite(v.duration) ? v.duration : 15) - v.currentTime;
+  if (left < 1 || rest < 0.5) return false;
+  const r = Math.max(0.8, Math.min(1.25, rest / left));
+  try { v.playbackRate = r; } catch (e) { return false; }
+  clipReport(slug, 'rate', {rate:+r.toFixed(2), dur});
+  return true;
+}
+function setWide(on){
+  const b = document.body;
+  if (on === b.classList.contains('wide')) return;
+  b.classList.toggle('wide', on);
+}
+function showPic(c){   // คืนค่า true = ขึ้นรูปหรือคลิปแล้ว (หรือกำลังโหลดคลิป)
   const slug = c && c.slug; if (!slug) return false;
-  if (media.img && !media.img.has(slug) && !media.vid.has(slug)) return false;
+  const hasVid = media.vid.has(slug), hasImg = !media.img || media.img.has(slug);
+  if (!hasVid && media.img && !hasImg) return false;
   const box = document.getElementById('spic'), img = document.getElementById('spImg');
-  const hasImg = !media.img || media.img.has(slug), hasVid = media.vid.has(slug);
-  // รุ่น 1.6 (เจ้าของแจ้ง 5 ธ.ค. 21:42 คลิปแซฟรอง ซูเคร วนซ้ำ 2 รอบ): พูดถึงกลิ่นเดิมซ้ำภายใน 45 วินาที → คลิปที่เล่นอยู่เล่นต่อ · เล่นจบแล้วขึ้นรูปแทน ไม่เริ่มคลิปใหม่
-  if (hasVid && clipLast.slug === slug && Date.now() - (clipLast.end || clipLast.at) < 45000) {
-    const cur = box.querySelector('video');
-    if (cur && !cur.ended && spicSlug === slug) { box.classList.add('show'); cardHideIn(60000); clipReport(slug, 'keep'); return true; }
-    clipKill(); spicSlug = slug; if (hasImg) img.src = NOTES + slug + '.jpg';
-    document.getElementById('scard').classList.remove('show'); box.classList.add('show'); cardHideIn(60000); clipReport(slug, 'again'); return true;
-  }
-  clipKill();   // คลิปของกลิ่นก่อนหน้าหายทันที ไม่ค้าง
-  spicSlug = slug;
-  const fail = () => { if (spicSlug !== slug) return; box.classList.remove('show', 'vid'); showTextCard(c); };
-  img.onerror = () => { if (spicSlug === slug && !box.classList.contains('vid')) fail(); };
-  if (hasImg) img.src = NOTES + slug + '.jpg';   // รูปของกลิ่นใหม่ขึ้นก่อน (อยู่ใต้คลิป) · คลิปโผล่เมื่อเล่นได้จริง
+  clearTimeout(clipHold); clipEndHide = false;
   if (hasVid) {
-    const my = clipSeq, t0 = Date.now(), v = document.createElement('video'); clipLast = {slug, at:t0, end:0};
-    v.id = 'spVid'; v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+    const cur = box.querySelector('video');
+    if (cur && spicSlug === slug && !cur.ended && !cur.paused) {   // กลิ่นเดิม คลิปยังเล่นอยู่ → เล่นต่อ
+      box.classList.add('show'); cardHideIn(60000); clipReport(slug, 'keep'); return true;
+    }
+    const again = !!(cur && spicSlug === slug);
+    clipKill(); spicSlug = slug;
+    box.classList.add('clip'); img.removeAttribute('src');
+    document.getElementById('scard').classList.remove('show');
+    const pre = clipCache.get(slug); let v;
+    if (pre) { clipCache.delete(slug); v = pre.v; } else v = clipNewVideo(slug);
+    const my = clipSeq, t0 = Date.now(), ready0 = v.readyState;
+    clipLast = {slug, at:t0, end:0};
     let ok = false, slow = false, lastT = -1, still = 0;
-    v.onplaying = () => { if (my !== clipSeq) return; box.classList.add('vid'); if (!ok) { ok = true; clipReport(slug, 'play', {ms:Date.now() - t0}); } };
-    v.onerror = () => { if (my !== clipSeq) return; clipKill(); if (!hasImg) fail(); clipReport(slug, 'err'); };
-    v.onended = () => { if (my !== clipSeq) return; clearInterval(clipWd); box.classList.remove('vid'); clipLast.end = Date.now(); clipReport(slug, 'end'); };   // จบคลิป → เห็นรูป
-    box.appendChild(v); v.src = NOTES + slug + '.mp4'; v.play().catch(() => {});
+    const fit = () => { if (my !== clipSeq) return; setWide(clipIsWide(slug, v)); try { v.playbackRate = v.defaultPlaybackRate = clipRate(v, c.dur); } catch (e) {} };
+    v.onloadedmetadata = fit;
+    v.onplaying = () => { if (my !== clipSeq) return; box.classList.add('vid', 'show'); if (!ok) { ok = true; clipStartWall = Date.now() - (v.currentTime || 0) * 1000 / (v.playbackRate || 1); clipReport(slug, again ? 'again' : 'play', {ms:Date.now() - t0, pre:!!pre, rdy:ready0, rate:+v.playbackRate.toFixed(2), wide:document.body.classList.contains('wide')}); } };
+    v.onerror = () => { if (my !== clipSeq) return; clipReport(slug, 'err'); clipKill(); spicSlug = ''; box.classList.remove('show', 'clip'); setWide(false); };   // คลิปเปิดไม่ได้ → ไม่ขึ้นรูปแทน (เจ้าของสั่ง: คลิปอย่างเดียว)
+    v.onended = () => {   // จบคลิป → ภาพสุดท้ายค้างไว้ · บูมพูดจบแล้ว = หายใน 1.5 วินาที · ยังพูดอยู่ = รอกลิ่นถัดไป (ไม่เกิน 8 วินาที)
+      if (my !== clipSeq) return; clearInterval(clipWd); clipLast.end = Date.now(); clipReport(slug, 'end');
+      clearTimeout(clipHold); clipHold = setTimeout(hideScentCard, clipEndHide || !document.body.classList.contains('talk') ? 1500 : 8000);
+    };
+    v.id = 'spVid'; box.appendChild(v);   // ชื่อเดิม spVid (ชุดทดสอบรุ่นก่อนหาเจอ)
+    if (v.readyState >= 1) fit();
+    if (again) { try { v.currentTime = 0; } catch (e) {} }
+    if (v.readyState >= 2) box.classList.add('show', 'vid');   // โหลดรอไว้แล้ว → ขึ้นทันที
+    v.play().catch(() => {});
     clipWd = setInterval(() => {
       if (my !== clipSeq || v.ended) { clearInterval(clipWd); return; }
       if (!ok && !slow && Date.now() - t0 > 3500) { slow = true; clipReport(slug, 'slow'); }
+      if (!ok && Date.now() - t0 > 6000) { clipReport(slug, 'gaveup'); clipKill(); box.classList.remove('show', 'clip'); setWide(false); clearInterval(clipWd); return; }
       const tt = v.currentTime;
-      if (ok && box.classList.contains('vid') && !v.paused && tt === lastT) { if (++still >= 3) { box.classList.remove('vid'); still = 0; clipReport(slug, 'stall', {t:+tt.toFixed(1)}); } }
+      if (ok && !v.paused && tt === lastT) { if (++still >= 3) { still = 0; clipReport(slug, 'stall', {t:+tt.toFixed(1)}); try { v.play(); } catch (e) {} } }
       else still = 0;
       lastT = tt;
     }, 800);
-  } else if (!hasImg) { fail(); return true; }
+    cardHideIn(60000);
+    return true;
+  }
+  // กลิ่นที่ยังไม่มีคลิป: รูปโน้ตกลิ่นแบบเดิม (กล่องจัตุรัส)
+  clipKill(); setWide(false); box.classList.remove('clip');
+  spicSlug = slug;
+  img.onerror = () => { if (spicSlug !== slug) return; box.classList.remove('show'); showTextCard(c); };
+  img.src = NOTES + slug + '.jpg';
   document.getElementById('scard').classList.remove('show');
   box.classList.add('show');
   cardHideIn(60000);
@@ -361,8 +447,8 @@ function showScentCard(c){
 function hideScentCard(){
   clearTimeout(scardTimer); spicSlug = '';
   document.getElementById('scard').classList.remove('show');
-  const box = document.getElementById('spic'); if (box) box.classList.remove('show');
-  clipKill();
+  const box = document.getElementById('spic'); if (box) box.classList.remove('show', 'clip');
+  clipKill(); setWide(false);
 }
 /* ---------- การ์ดคนส่งของขวัญ (ผู้ให้รางวัล) ---------- */
 let giftTimer = 0, giftWait = null;
@@ -423,8 +509,10 @@ function onMsg(m){
   handled++;
   if (m.type === 'gift') showGift(m);
   else if (m.type === 'winner') showWinner(m);
-  else if (m.type === 'scent') { pointScent(m.name, m.fam); if (m.card) showScentCard(m.card); }
+  else if (m.type === 'scent') { pointScent(m.name, m.fam); if (m.card) showScentCard(m.dur ? Object.assign({}, m.card, {dur:m.dur}) : m.card); }   // รุ่น 1.7: dur = ความยาวท่อนเสียงของกลิ่นนี้
   else if (m.type === 'cardoff') hideScentCard();
+  else if (m.type === 'prefetch') { for (const s of [].concat(m.slug || [])) clipPrefetch(s); }   // รุ่น 1.7: โหลดคลิปรอไว้ก่อนบูมพูดถึง
+  else if (m.type === 'cliprate') clipRateUpdate(m.slug, m.dur);   // รุ่น 1.7: ความยาวท่อนเสียงของกลิ่นที่เล่นอยู่
   else if (m.type === 'reload' && m.ver && m.ver !== VERSION && scrVerNum(m.ver) > scrVerNum(VERSION)) {   // รุ่น 1.4: หลังบ้านบอกให้โหลดจอรุ่นใหม่ (ไม่เกิน 1 ครั้งใน 10 นาที กันวน) · รุ่น 1.6: หลังบ้านรุ่นเก่าขอรุ่นที่เก่ากว่า → ไม่โหลด
     let last = 0; try { last = +sessionStorage.getItem('brume-reload') || 0; } catch (e) {}
     if (Date.now() - last > 600000) { try { sessionStorage.setItem('brume-reload', String(Date.now())); } catch (e) {} setTimeout(() => location.replace(location.pathname + '?v=' + Date.now() + location.hash), 300); }   // ?v= กันได้หน้าเก่าจากแคช
@@ -435,7 +523,15 @@ function onMsg(m){
     if (m.talk && !talking) { lastSayAt = Date.now(); setTalk(true); clearTimeout(talkTimer); talkTimer = setTimeout(() => setTalk(false), 180000); }
     else if (!m.talk && talking && Date.now() - lastSayAt > 1500) { setTalk(false); clearTimeout(talkTimer); }
   }
-  else if (m.type === 'end' || m.type === 'pause') { setTalk(false); clearTimeout(talkTimer); if (m.type === 'end') cardHideIn(6000); }   // รุ่น 1.5: จบแล้วรูปค้างให้ดูอีก 6 วินาที
+  else if (m.type === 'end' || m.type === 'pause') {
+    setTalk(false); clearTimeout(talkTimer);
+    if (m.type === 'end') {   // รุ่น 1.7: คลิปยังเล่นอยู่ → เล่นจนจบแล้วค่อยหาย · จบแล้ว (ภาพสุดท้ายค้าง) → หายใน 1.5 วินาที · รูป = 6 วินาทีแบบเดิม
+      const v = document.querySelector('#spic video');
+      if (v && !v.ended) { clipEndHide = true; clearTimeout(scardTimer); }
+      else if (v) { clearTimeout(clipHold); clipHold = setTimeout(hideScentCard, 1500); }
+      else cardHideIn(6000);
+    }
+  }
 }
 let talkTimer = 0, lastSayAt = 0, handled = 0;
 function setBg(mode){ const h = document.documentElement; h.classList.remove('bg-dark', 'bg-green'); if (mode === 'dark' || mode === 'green') h.classList.add('bg-' + mode); }
@@ -552,7 +648,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {clipLog, clipKill, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
+window.__brumeScreen = {clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
