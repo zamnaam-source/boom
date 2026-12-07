@@ -163,7 +163,7 @@ body.debug #lk,body.nokey #lk{display:block}
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 1.7 · 6 ธ.ค. 2569';
+const VERSION = 'จอบูม รุ่น 1.8 · 7 ธ.ค. 2569';
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -464,7 +464,7 @@ function showGift(g){
     s.appendChild(document.createTextNode(`×${it.count || 1}`)); items.appendChild(s);
   }
   box.classList.add('show');
-  clearTimeout(giftTimer); giftTimer = setTimeout(() => box.classList.remove('show'), 7000);
+  clearTimeout(giftTimer); giftTimer = setTimeout(() => box.classList.remove('show'), 30000);   // จอ 1.8 (เจ้าของสั่ง 7 ธ.ค. 12:56): การ์ดคนส่งของขวัญค้าง 30 วินาที มีของขวัญใหม่ขึ้นแทนทันที
 }
 /* ---------- การ์ดผู้ได้รับรางวัล (คนแรกที่ตอบเกมทายชื่อกลิ่นถูก) ---------- */
 let winTimer = 0;
