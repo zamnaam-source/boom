@@ -163,7 +163,7 @@ body.debug #lk,body.nokey #lk{display:block}
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 1.8 · 7 ธ.ค. 2569';
+const VERSION = 'จอบูม รุ่น 1.9 · 7 ธ.ค. 2569';
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -309,12 +309,12 @@ function showTextCard(c){
 // รุ่น 1.5: ไฟล์อยู่ในโฟลเดอร์ notes ของหน้าเว็บนี้บนกิตฮับ · notes/<ชื่อไฟล์>.jpg = รูป · notes/<ชื่อไฟล์>.mp4 = คลิป 15 วินาที
 // รายชื่อไฟล์ที่มีอยู่จริงอยู่ใน notes/media.json ({"img":[...],"vid":[...]}) · เพิ่มคลิปทีหลัง: วางไฟล์ .mp4 แล้วเพิ่มชื่อในช่อง vid → จอเล่นคลิปแทนรูปเอง ไม่ต้องแก้หลังบ้าน
 const NOTES = window.__BRUME_NOTES || (LINK ? 'notes/' : 'https://zamnaam-source.github.io/boom/notes/');
-const media = {img:null, vid:new Set(), wide:new Set(), at:0};
+const media = {img:null, vid:new Set(), wide:new Set(), at:0, v:''};   // รุ่น 1.9: v = รุ่นของไฟล์คลิปใน media.json (เปลี่ยนไฟล์แล้วไม่ได้คลิปเก่าจากแคช)
 function mediaLoad(){
   fetch(NOTES + 'media.json?t=' + Date.now(), {cache:'no-store'}).then(r => r.ok ? r.json() : null).then(j => {
     if (!j) return;
     const first = !media.img;
-    media.img = new Set(j.img || []); media.vid = new Set(j.vid || []); media.wide = new Set(j.wide || []); media.at = Date.now();
+    media.img = new Set(j.img || []); media.vid = new Set(j.vid || []); media.wide = new Set(j.wide || []); media.v = String(j.v || ''); media.at = Date.now();
     if (first) preloadPics([...media.img]);
   }).catch(() => {});
 }
@@ -329,7 +329,7 @@ let spicSlug = '';
 let clipSeq = 0, clipWd = 0, clipLast = {slug:'', at:0, end:0};   // รุ่น 1.6: คลิปล่าสุด (กันเล่นซ้ำกลิ่นเดิม)
 const clipLog = [];
 function clipKill(){
-  clipSeq++; clearInterval(clipWd); clearTimeout(clipHold);
+  clipSeq++; clearInterval(clipWd); clearTimeout(clipHold); clipHeld = false; clipRef = null;
   const box = document.getElementById('spic'); if (!box) return;
   for (const v of [...box.querySelectorAll('video')]) { try { v.onplaying = v.onerror = v.onended = v.onloadedmetadata = null; v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} v.remove(); }
   box.classList.remove('vid');
@@ -350,7 +350,7 @@ function clipIsWide(slug, v){ return media.wide.has(slug) || !!(v && v.videoWidt
 function clipNewVideo(slug){
   const v = document.createElement('video');
   v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-  v.src = NOTES + slug + '.mp4';
+  v.src = NOTES + slug + '.mp4' + (media.v ? '?v=' + encodeURIComponent(media.v) : '');   // รุ่น 1.9: คลิปมีเสียงบรรยาย (ไฟล์ใหม่ชื่อเดิม) → ใส่รุ่นกันแคช
   return v;
 }
 function clipPrefetch(slug){
@@ -363,13 +363,15 @@ function clipPrefetch(slug){
   clipReport(slug, 'pre');
   return true;
 }
-function clipRate(v, dur){
+function clipRate(v, dur, nat){
+  if (nat) return 1;   // รุ่น 1.9: คลิปมีเสียงบรรยาย เล่นความเร็วปกติเสมอ (เสียงมาจากคลิปเดียวกัน)
   const d = +dur, len = v.duration && isFinite(v.duration) ? v.duration : 15;
   if (!(d > 2)) return 1;
   return Math.max(0.8, Math.min(1.25, len / d));
 }
 // หลังบ้านเพิ่งรู้ความยาวท่อนเสียงของกลิ่นที่กำลังเล่น (ชื่อกลิ่นถัดไปมาถึงแล้ว) → ปรับความเร็วคลิปที่เหลือให้จบพร้อมเสียง
 function clipRateUpdate(slug, dur){
+  if (clipNat) return false;
   const v = document.querySelector('#spic video');
   if (!v || spicSlug !== slug || v.ended || !(dur > 2) || !clipStartWall) return false;
   const left = dur - (Date.now() - clipStartWall) / 1000, rest = (v.duration && isFinite(v.duration) ? v.duration : 15) - v.currentTime;
@@ -379,6 +381,46 @@ function clipRateUpdate(slug, dur){
   clipReport(slug, 'rate', {rate:+r.toFixed(2), dur});
   return true;
 }
+// รุ่น 1.9 (หลังบ้าน 3.4.0): คลิปมีเสียงบรรยาย — เสียงเล่นจากหลังบ้านทางเดียว จอเล่นคลิปปิดเสียงให้ตรงเสียง
+// · t = วินาทีในคลิปตอนหลังบ้านส่งข่าว (ติดลบ = เสียงยังไม่เริ่ม) · at = เวลาที่ส่ง (ไลฟ์สตูดิโอกับหลังบ้านอยู่บนแม็กเครื่องเดียว นาฬิกาเดียวกัน)
+// · คลิปเริ่มช้ากว่าเสียงเกิน 0.35 วินาที (เน็ตช้า โหลดช้า) → เลื่อนคลิปไปตรงเสียง · บูมหยุด → คลิปหยุดตรงคำ · บูมต่อ → เล่นต่อตรงคำ
+let clipNat = false, clipHeld = false;
+function clipTarget(c){
+  if (!c || c.t == null || !isFinite(c.t)) return null;
+  const lag = (Date.now() - (+c.at || Date.now())) / 1000;
+  return +c.t + (lag > -1 && lag < 5 ? Math.max(0, lag) : 0);   // นาฬิกาเพี้ยนเกินไป → ไม่นับเวลาเดินทาง
+}
+function clipSync(v, c, why){
+  const tg = clipTarget(c); if (tg == null || !v || !(v.readyState >= 1)) return false;
+  const len = v.duration && isFinite(v.duration) ? v.duration : 99, want = Math.max(0, Math.min(len - 0.1, tg)), d = want - (v.currentTime || 0);
+  if (d > 0.35 || d < -0.5) { try { v.currentTime = want; } catch (e) { return false; } clipReport(spicSlug, 'sync', {why, d:+d.toFixed(2), t:+want.toFixed(2)}); return true; }
+  return false;
+}
+function clipPauseAt(m){   // บูมหยุด → คลิปหยุดตรงคำที่เสียงหยุด ค้างภาพไว้
+  const v = document.querySelector('#spic video');
+  if (!v || !m.slug || spicSlug !== m.slug || v.ended) return false;
+  try { v.pause(); } catch (e) {}
+  if (m.t != null && isFinite(m.t)) { const len = v.duration && isFinite(v.duration) ? v.duration : 99; try { v.currentTime = Math.max(0, Math.min(len - 0.1, +m.t)); } catch (e) {} }
+  clipHeld = true; clearTimeout(clipHold); cardHideIn(600000);   // หยุดรอได้ถึง 10 นาที
+  clipReport(m.slug, 'hold', {t:m.t});
+  return true;
+}
+let clipRef = null;   // {t, at} ของคลิปมีเสียงบรรยายที่เล่นอยู่ ไว้ตามเสียงละเอียด
+function clipSetRef(c){
+  clipRef = c && c.nat && c.t != null && isFinite(c.t) ? {t:+c.t, at:+c.at || Date.now()} : null;
+  if (clipRef) { const lag = (Date.now() - clipRef.at) / 1000; if (!(lag > -1 && lag < 5)) clipRef = null; }   // นาฬิกาคนละเครื่อง/เพี้ยน → ไม่ตามละเอียด
+}
+function clipFine(){   // ตามเสียงละเอียด: คลิปช้าหรือเร็วกว่าเสียงเกิน 0.04 วินาที → เร่งหรือชะลอคลิปเล็กน้อย (0.9–1.15 เท่า ไม่กระตุก) · ห่างเกิน 1 วินาที → เลื่อนทีเดียว
+  const v = document.querySelector('#spic video');
+  if (!clipNat || !clipRef || !v || v.paused || v.ended || clipHeld || !(v.readyState >= 2)) return;
+  const exp = clipRef.t + (Date.now() - clipRef.at) / 1000, len = v.duration && isFinite(v.duration) ? v.duration : 99;
+  if (exp < -0.5 || exp > len - 0.15) { if (v.playbackRate !== 1) v.playbackRate = 1; return; }
+  const d = exp - v.currentTime;
+  if (Math.abs(d) > 1) { try { v.currentTime = Math.max(0, exp); } catch (e) {} v.playbackRate = 1; clipReport(spicSlug, 'sync', {why:'drift', d:+d.toFixed(2)}); return; }
+  const r = Math.abs(d) < 0.04 ? 1 : Math.max(0.9, Math.min(1.15, 1 + d * 0.8));
+  if (Math.abs(v.playbackRate - r) > 0.004) v.playbackRate = r;
+}
+setInterval(clipFine, 250);
 function setWide(on){
   const b = document.body;
   if (on === b.classList.contains('wide')) return;
@@ -392,7 +434,8 @@ function showPic(c){   // คืนค่า true = ขึ้นรูปหร�
   clearTimeout(clipHold); clipEndHide = false;
   if (hasVid) {
     const cur = box.querySelector('video');
-    if (cur && spicSlug === slug && !cur.ended && !cur.paused) {   // กลิ่นเดิม คลิปยังเล่นอยู่ → เล่นต่อ
+    if (cur && spicSlug === slug && !cur.ended && (!cur.paused || c.t != null)) {   // กลิ่นเดิม คลิปยังเล่นอยู่ → เล่นต่อ · รุ่น 1.9: หยุดไว้ (บูมหยุด) แล้วบูมต่อ → เลื่อนให้ตรงเสียงแล้วเล่นต่อ
+      if (c.t != null) { clipNat = !!c.nat; clipHeld = false; clipSetRef(c); clipSync(cur, c, 'resume'); if (cur.paused) cur.play().catch(() => {}); }
       box.classList.add('show'); cardHideIn(60000); clipReport(slug, 'keep'); return true;
     }
     const again = !!(cur && spicSlug === slug);
@@ -404,9 +447,10 @@ function showPic(c){   // คืนค่า true = ขึ้นรูปหร�
     const my = clipSeq, t0 = Date.now(), ready0 = v.readyState;
     clipLast = {slug, at:t0, end:0};
     let ok = false, slow = false, lastT = -1, still = 0;
-    const fit = () => { if (my !== clipSeq) return; setWide(clipIsWide(slug, v)); try { v.playbackRate = v.defaultPlaybackRate = clipRate(v, c.dur); } catch (e) {} };
+    clipNat = !!c.nat; clipSetRef(c);
+    const fit = () => { if (my !== clipSeq) return; setWide(clipIsWide(slug, v)); try { v.playbackRate = v.defaultPlaybackRate = clipRate(v, c.dur, c.nat); } catch (e) {} };
     v.onloadedmetadata = fit;
-    v.onplaying = () => { if (my !== clipSeq) return; box.classList.add('vid', 'show'); if (!ok) { ok = true; clipStartWall = Date.now() - (v.currentTime || 0) * 1000 / (v.playbackRate || 1); clipReport(slug, again ? 'again' : 'play', {ms:Date.now() - t0, pre:!!pre, rdy:ready0, rate:+v.playbackRate.toFixed(2), wide:document.body.classList.contains('wide')}); } };
+    v.onplaying = () => { if (my !== clipSeq) return; box.classList.add('vid', 'show'); if (!ok) { ok = true; if (c.t != null && clipSync(v, c, 'start')) {} clipStartWall = Date.now() - (v.currentTime || 0) * 1000 / (v.playbackRate || 1); clipReport(slug, again ? 'again' : 'play', {ms:Date.now() - t0, pre:!!pre, rdy:ready0, rate:+v.playbackRate.toFixed(2), wide:document.body.classList.contains('wide')}); } };
     v.onerror = () => { if (my !== clipSeq) return; clipReport(slug, 'err'); clipKill(); spicSlug = ''; box.classList.remove('show', 'clip'); setWide(false); };   // คลิปเปิดไม่ได้ → ไม่ขึ้นรูปแทน (เจ้าของสั่ง: คลิปอย่างเดียว)
     v.onended = () => {   // จบคลิป → ภาพสุดท้ายค้างไว้ · บูมพูดจบแล้ว = หายใน 1.5 วินาที · ยังพูดอยู่ = รอกลิ่นถัดไป (ไม่เกิน 8 วินาที)
       if (my !== clipSeq) return; clearInterval(clipWd); clipLast.end = Date.now(); clipReport(slug, 'end');
@@ -416,6 +460,7 @@ function showPic(c){   // คืนค่า true = ขึ้นรูปหร�
     if (v.readyState >= 1) fit();
     if (again) { try { v.currentTime = 0; } catch (e) {} }
     if (v.readyState >= 2) box.classList.add('show', 'vid');   // โหลดรอไว้แล้ว → ขึ้นทันที
+    if (c.t != null && v.readyState >= 1) clipSync(v, c, 'pre');   // รุ่น 1.9: ข่าวมาช้า → เริ่มคลิปตรงเสียงเลย
     v.play().catch(() => {});
     clipWd = setInterval(() => {
       if (my !== clipSeq || v.ended) { clearInterval(clipWd); return; }
@@ -509,7 +554,7 @@ function onMsg(m){
   handled++;
   if (m.type === 'gift') showGift(m);
   else if (m.type === 'winner') showWinner(m);
-  else if (m.type === 'scent') { pointScent(m.name, m.fam); if (m.card) showScentCard(m.dur ? Object.assign({}, m.card, {dur:m.dur}) : m.card); }   // รุ่น 1.7: dur = ความยาวท่อนเสียงของกลิ่นนี้
+  else if (m.type === 'scent') { pointScent(m.name, m.fam); if (m.card) showScentCard(Object.assign({}, m.card, m.dur ? {dur:m.dur} : {}, m.nat ? {nat:1} : {}, m.t != null ? {t:m.t, at:m.at} : {})); }   // รุ่น 1.9: nat = คลิปมีเสียงบรรยาย ความเร็วปกติ · t = วินาทีในคลิปให้ตรงเสียง   // รุ่น 1.7: dur = ความยาวท่อนเสียงของกลิ่นนี้
   else if (m.type === 'cardoff') hideScentCard();
   else if (m.type === 'prefetch') { for (const s of [].concat(m.slug || [])) clipPrefetch(s); }   // รุ่น 1.7: โหลดคลิปรอไว้ก่อนบูมพูดถึง
   else if (m.type === 'cliprate') clipRateUpdate(m.slug, m.dur);   // รุ่น 1.7: ความยาวท่อนเสียงของกลิ่นที่เล่นอยู่
@@ -525,9 +570,11 @@ function onMsg(m){
   }
   else if (m.type === 'end' || m.type === 'pause') {
     setTalk(false); clearTimeout(talkTimer);
+    if (m.type === 'pause' && m.slug) clipPauseAt(m);   // รุ่น 1.9: บูมหยุดกลางคลิปมีเสียงบรรยาย → คลิปหยุดตรงคำ
     if (m.type === 'end') {   // รุ่น 1.7: คลิปยังเล่นอยู่ → เล่นจนจบแล้วค่อยหาย · จบแล้ว (ภาพสุดท้ายค้าง) → หายใน 1.5 วินาที · รูป = 6 วินาทีแบบเดิม
       const v = document.querySelector('#spic video');
-      if (v && !v.ended) { clipEndHide = true; clearTimeout(scardTimer); }
+      if (v && v.paused && !v.ended && clipHeld) { clearTimeout(clipHold); clipHold = setTimeout(hideScentCard, 1500); }   // รุ่น 1.9: หยุดค้างไว้แล้วเรื่องจบ (ข้ามทั้งเรื่อง) → หาย
+      else if (v && !v.ended) { clipEndHide = true; clearTimeout(scardTimer); }
       else if (v) { clearTimeout(clipHold); clipHold = setTimeout(hideScentCard, 1500); }
       else cardHideIn(6000);
     }
@@ -648,7 +695,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
+window.__brumeScreen = {clipTarget, clipSync, clipPauseAt, clipFine, get clipRef(){ return clipRef; }, get clipNat(){ return clipNat; }, get clipHeld(){ return clipHeld; }, clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
