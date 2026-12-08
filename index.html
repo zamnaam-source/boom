@@ -122,6 +122,21 @@ html.link #fig video{-webkit-mask-image:none;mask-image:none;object-fit:contain}
 #spic{z-index:4}
 #scard{z-index:4}
 #gift,#win{z-index:10}
+/* รุ่น 2.0 (เจ้าของขอ 8 ธ.ค. 12:47): นับถอยหลังเกมทายกลิ่น 20 วินาที ตรงกลางวงล้อ · ตัวเลขใหญ่ + วงแหวนทองค่อยๆ หด · 5 วินาทีสุดท้ายเป็นสีส้มเต้นตามจังหวะ */
+#cd{position:absolute;left:229px;top:229px;width:142px;height:142px;border-radius:50%;z-index:6;opacity:0;transform:scale(.55);transition:opacity .3s ease,transform .45s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+#cd.show{opacity:1;transform:none}
+#cd .disc{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 38%,#4e2f13 0%,#2a170a 72%);border:3px solid #f0cd6e;box-shadow:0 0 0 6px rgba(40,24,10,.6),0 0 30px 8px rgba(255,214,120,.38)}
+#cd svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#cd .trk{fill:none;stroke:rgba(255,236,200,.16);stroke-width:8}
+#cd .arc{fill:none;stroke:#ffd970;stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .12s linear,stroke .3s ease}
+#cd .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff3cf;font-weight:600;font-size:72px;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+#cd.hot .arc{stroke:#ff9a62}
+#cd.hot .num{color:#ffd9c2;animation:cdbeat 1s ease-in-out infinite}
+#cd.done .num{animation:cdshake .5s ease-in-out}
+@keyframes cdbeat{0%,100%{transform:scale(1)}14%{transform:scale(1.16)}}
+@keyframes cdshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+#wheel.cd #hubName{transform:translateY(22px)}
+body.wide #cd{left:40px;top:30px}
 #wheel{transition:opacity .45s ease}
 #brume{transform-origin:0 0;clip-path:circle(440px at 210px 165px);transition:transform .65s cubic-bezier(.3,1,.4,1),clip-path .65s ease;z-index:6}
 #tag{transition:opacity .3s ease}
@@ -160,10 +175,11 @@ body.debug #lk,body.nokey #lk{display:block}
   <div id="bdisc"></div><div id="bring"><div id="bname">บูม</div></div><div id="vcache"></div>
   <div id="gift"><div class="card"><img class="ava" id="gAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="gAva0"></div><div style="min-width:0"><div class="who" id="gWho"></div><div class="uid" id="gUid"></div><div class="thx">ขอบคุณสำหรับของขวัญค่ะ</div><div class="items" id="gItems"></div></div></div></div>
   <div id="win"><div class="card"><div class="head">🏆 ผู้ได้รับรางวัล · ตอบถูกคนแรก</div><div class="row"><img class="ava" id="wAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="wAva0"></div><div style="min-width:0"><div class="who" id="wWho"></div><div class="uid" id="wUid"></div><div class="ans">คำตอบ: <b id="wAns"></b></div></div></div></div></div>
+  <div id="cd"><div class="disc"></div><svg viewBox="0 0 142 142" aria-hidden="true"><circle class="trk" cx="71" cy="71" r="60"/><circle class="arc" id="cdArc" cx="71" cy="71" r="60"/></svg><div class="num" id="cdNum">20</div></div>
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 1.9 · 7 ธ.ค. 2569';
+const VERSION = 'จอบูม รุ่น 2.0 · 8 ธ.ค. 2569';   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -528,6 +544,28 @@ function showWinner(w){
     s.style.left = (50 + 47 * Math.cos(a)) + '%'; s.style.top = (50 + 44 * Math.sin(a)) + '%';
     s.style.setProperty('--dx', (Math.cos(a) * 60).toFixed(0) + 'px'); s.style.setProperty('--dy', (Math.sin(a) * 50).toFixed(0) + 'px');
     s.style.animationDelay = (i % 7 * 0.22).toFixed(2) + 's'; card.appendChild(s); } }
+/* ---------- รุ่น 2.0: นับถอยหลังเกมทายกลิ่น (หลังบ้านส่ง cd ตอนเริ่ม และทุก 5 วินาที · cdoff ตอนหยุด) ----------
+   นับเองบนจอทุก 0.1 วินาที (ใช้ตัวจับเวลา ไม่ใช้ requestAnimationFrame เพราะหน้าต่างที่อยู่ข้างหลังอาจหยุดวาด) */
+const cdBox = document.getElementById('cd'), cdNum = document.getElementById('cdNum'), cdArc = document.getElementById('cdArc');
+const CD_LEN = 2 * Math.PI * 60;
+let cdEnd = 0, cdSec = 20, cdTimer = 0, cdLast = -1, cdHideT = 0;
+cdArc.style.strokeDasharray = CD_LEN.toFixed(1);
+function cdShow(left, sec){
+  left = Math.max(0, +left || 0); sec = Math.max(1, +sec || 20);
+  const end = Date.now() + left * 1000;
+  if (cdBox.classList.contains('show') && cdSec === sec && Math.abs(end - cdEnd) < 800) return;   // ตั้งเวลาตรงอยู่แล้ว (ข่าวซ้ำทุก 5 วินาที)
+  cdSec = sec; cdEnd = end; cdLast = -1;
+  clearTimeout(cdHideT); clearInterval(cdTimer);
+  cdBox.classList.remove('done'); cdBox.classList.add('show'); document.getElementById('wheel').classList.add('cd');
+  cdStep(); cdTimer = setInterval(cdStep, 100);
+}
+function cdStep(){
+  const ms = cdEnd - Date.now(), left = Math.max(0, Math.ceil(ms / 1000));
+  if (left !== cdLast) { cdLast = left; cdNum.textContent = left; cdBox.classList.toggle('hot', left <= 5); }
+  cdArc.style.strokeDashoffset = (CD_LEN * (1 - Math.max(0, Math.min(1, ms / (cdSec * 1000))))).toFixed(1);
+  if (ms <= 0) { clearInterval(cdTimer); cdBox.classList.add('done'); clearTimeout(cdHideT); cdHideT = setTimeout(cdOff, 1100); }
+}
+function cdOff(){ clearInterval(cdTimer); clearTimeout(cdHideT); cdBox.classList.remove('show', 'hot', 'done'); document.getElementById('wheel').classList.remove('cd'); }
 /* ---------- คลิปบูมขยับตัวขยับปาก (รุ่น 1.2) ---------- */
 const CLIP_IDLE = 'url:idle.webm?v=832483', CLIP_TALK = 'url:talk.webm?v=1313542';
 const vIdle = document.getElementById('vIdle'), vTalk = document.getElementById('vTalk');
@@ -553,7 +591,9 @@ function onMsg(m){
   if (seen.has(k)) return; seen.add(k); if (seen.size > 500) seen.clear();
   handled++;
   if (m.type === 'gift') showGift(m);
-  else if (m.type === 'winner') showWinner(m);
+  else if (m.type === 'winner') { cdOff(); showWinner(m); }
+  else if (m.type === 'cd') cdShow(m.left, m.sec);   // รุ่น 2.0: นับถอยหลังเกม
+  else if (m.type === 'cdoff') cdOff();
   else if (m.type === 'scent') { pointScent(m.name, m.fam); if (m.card) showScentCard(Object.assign({}, m.card, m.dur ? {dur:m.dur} : {}, m.nat ? {nat:1} : {}, m.t != null ? {t:m.t, at:m.at} : {})); }   // รุ่น 1.9: nat = คลิปมีเสียงบรรยาย ความเร็วปกติ · t = วินาทีในคลิปให้ตรงเสียง   // รุ่น 1.7: dur = ความยาวท่อนเสียงของกลิ่นนี้
   else if (m.type === 'cardoff') hideScentCard();
   else if (m.type === 'prefetch') { for (const s of [].concat(m.slug || [])) clipPrefetch(s); }   // รุ่น 1.7: โหลดคลิปรอไว้ก่อนบูมพูดถึง
@@ -695,7 +735,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {clipTarget, clipSync, clipPauseAt, clipFine, get clipRef(){ return clipRef; }, get clipNat(){ return clipNat; }, get clipHeld(){ return clipHeld; }, clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
+window.__brumeScreen = {cdShow, cdOff, get cdLeft(){ return cdLast; }, clipTarget, clipSync, clipPauseAt, clipFine, get clipRef(){ return clipRef; }, get clipNat(){ return clipNat; }, get clipHeld(){ return clipHeld; }, clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
