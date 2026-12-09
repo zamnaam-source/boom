@@ -211,7 +211,7 @@ body.bkhint #wheel{opacity:.25}
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 3.0 · 9 ธ.ค. 2569';   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
+const VERSION = 'จอบูม รุ่น 3.1 · 9 ธ.ค. 2569';   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -674,9 +674,18 @@ function bkHintOff(){ document.getElementById('bhint').classList.remove('show');
 
 /* ---------- รับข่าวจากหลังบ้าน ---------- */
 // รุ่น 1.0: ฟังได้เฉพาะช่องในเบราว์เซอร์เดียวกัน (ใช้ทดสอบ) · ทางส่งข่าวข้ามโปรแกรมจะเพิ่มในรุ่นถัดไปพร้อมหลังบ้านรุ่น 2.6
+// รุ่น 3.1 (9 ธ.ค. 2569): จอเดียวในไลฟ์สตูดิโอใช้ได้ทั้ง 2 รุ่น · หลังบ้านรุ่นวิดีโอติดป้าย vm:1 ทุกข่าว หลังบ้านรุ่นรูปไม่มีป้าย
+// ข่าวที่ไม่ใช่ของจอนี้ → ย้ายไปจอที่ถูก ไม่ทำอะไรกับข่าวนั้นเลย · ย้ายไม่เกิน 1 ครั้งใน 15 วินาที (กันวน ถ้าเปิดหลังบ้าน 2 รุ่นพร้อมกัน)
+function vmHop(to){
+  let last = 0; try { last = +sessionStorage.getItem('brume-vm-hop') || 0; } catch (e) {}
+  if (window.__brumeHop || Date.now() - last < (window.__BRUME_HOP_MS || 15000)) return;
+  window.__brumeHop = to; try { sessionStorage.setItem('brume-vm-hop', String(Date.now())); } catch (e) {}
+  setTimeout(() => location.replace(to + '?v=' + Date.now() + location.hash), 100);
+}
 const seen = new Set();
 function onMsg(m){
   if (!m || !m.type) return;
+  if (m.vm === 1) { vmHop('video.html'); return; }   // รุ่น 3.1: หลังบ้านรุ่นวิดีโอ → จอวิดีโอ (จอนี้ไม่เล่นวิดีโอเด็ดขาด)
   const k = (m.sid || '') + ':' + (m.seq != null ? m.seq : m.at + m.type);
   if (seen.has(k)) return; seen.add(k); if (seen.size > 500) seen.clear();
   handled++;

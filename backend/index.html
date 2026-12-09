@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.5.0</title>
+<title>เครื่องเสียงบรูม รุ่น 3.5.1</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -120,6 +120,10 @@ dialog textarea{width:100%;height:190px}
 </header>
 
 <main>
+  <section class="card hide" id="moveNewBox" style="grid-column:1/-1;border:2px solid var(--gold)">
+    <div style="margin-bottom:10px"><b>เครื่องนี้ยังไม่มีคีย์</b> — ถ้าย้ายมาจากเครื่องเดิม กดปุ่มนี้ แล้วเลือกไฟล์ชื่อ <b>ไฟล์ย้ายเครื่องบูม</b></div>
+    <div class="row"><button class="btn gold" id="btnMoveIn2">📥 รับจากเครื่องอื่น</button><span class="small" id="moveNote2"></span></div>
+  </section>
   <section class="card" id="startCard">
     <button class="btn gold big" id="btnStart">▶ เริ่มทำงาน</button>
     <div>
@@ -370,6 +374,12 @@ dialog textarea{width:100%;height:190px}
           <input type="file" id="importPick" accept=".json,application/json" class="hide">
           <button class="btn small" id="btnReset">คืนค่าเริ่มต้นทั้งหมด</button>
         </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn small" id="btnMoveOut">📦 ย้ายไปเครื่องอื่น</button>
+          <button class="btn small" id="btnMoveIn">📥 รับจากเครื่องอื่น</button>
+          <input type="file" id="movePick" accept=".brume" class="hide">
+        </div>
+        <div class="small muted" id="moveNote" style="margin-top:6px">ย้ายไปเครื่องอื่น = ทำไฟล์เดียวที่มีคีย์ การตั้งค่า และเพลง แล้วส่งไปเปิดที่อีกเครื่องด้วยปุ่ม รับจากเครื่องอื่น · ในไฟล์มีคีย์ของพี่ ใช้เสร็จแล้วลบ</div>
       </details>
     </section>
 
@@ -429,7 +439,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.5.0 · 9 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.5.1 · 9 ธ.ค. 2569';
 const LS_KEY = 'brume-sound-v1';   // รุ่น 3.5.0: ที่เก็บเดิม คีย์ ชื่อช่อง คำอ่าน อยู่ครบ
 /* ---------- รุ่นไม่มีคลิป รุ่น 1.0 (พี่สั่ง 8 ธ.ค. 2569 · ใช้กับช่องที่มีตะกร้า แยกจากแบบเดิม) ----------
    เปลี่ยนจากแบบเดิม 2 อย่าง ที่เหลือเหมือนเดิมทุกอย่าง
@@ -6935,7 +6945,18 @@ window.addEventListener('message', async ev => {
   webMove.want = false; clearInterval(webMove.retry); webMove.lock = true; window.__brumeMoveLock = true;   // กันหน้านี้บันทึกค่าว่างทับ
   let n = 0;
   try {
-    if (typeof d.ls === 'string' && d.ls.length > 2) { JSON.parse(d.ls); localStorage.setItem(LS_KEY, d.ls); }
+    // 9 ธ.ค. 2569: หน้าเว็บมีคีย์อยู่แล้ว (เคยย้ายมาแล้ว) → ใช้การตั้งค่าและเพลงของหน้าเว็บต่อ เติมเฉพาะคีย์ที่ยังว่าง · ไม่เอาค่าเก่าจากไฟล์มาทับของที่พี่ตั้งบนหน้าเว็บ
+    let kept = false;
+    if (typeof d.ls === 'string' && d.ls.length > 2) {
+      const inc = JSON.parse(d.ls);
+      let cur = null; try { cur = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) {}
+      if (cur && cur.settings && (cur.settings.gemKey || cur.settings.eulerKey || cur.settings.dgKey)) {
+        kept = true; let fill = 0;
+        for (const k of ['dgKey', 'gemKey', 'eulerKey', 'claudeKey', 'ttsKey']) if (!cur.settings[k] && inc && inc.settings && inc.settings[k]) { cur.settings[k] = inc.settings[k]; fill++; }
+        if (fill) localStorage.setItem(LS_KEY, JSON.stringify(cur));
+      } else localStorage.setItem(LS_KEY, d.ls);
+    }
+    if (kept && (await idbGetTracks()).length) d.tracks = [];   // หน้าเว็บมีเพลงอยู่แล้ว ไม่เอาเพลงจากไฟล์มาทับ
     if (Array.isArray(d.tracks) && d.tracks.length) {
       const db = await idbOpen(), tx = db.transaction('kv', 'readwrite');
       tx.objectStore('kv').put(d.tracks.filter(t => t && t.blob), 'tracks');
@@ -6943,13 +6964,78 @@ window.addEventListener('message', async ev => {
       n = d.tracks.length;
     }
     try { ev.source.postMessage({kind:'brume-move-done', tracks:n}, '*'); } catch (e) {}
-    const b = $('webImportBox'); if (b) b.textContent = '✅ รับคีย์และการตั้งค่าแล้ว กำลังเปิดหน้าใหม่…';
+    const b = $('webImportBox'); if (b) b.textContent = kept ? '✅ หน้าเว็บมีคีย์และการตั้งค่าอยู่แล้ว ใช้ของบนเว็บต่อ กำลังเปิดหน้าใหม่…' : '✅ รับคีย์และการตั้งค่าแล้ว กำลังเปิดหน้าใหม่…';
     setTimeout(() => location.replace(location.pathname), 600);
   } catch (e) {
     webMove.lock = false; window.__brumeMoveLock = false;
     const b = $('webImportBox'); if (b) b.textContent = 'รับไม่สำเร็จ: ' + e.message;
   }
 });
+/* ---------- ย้ายเครื่อง (9 ธ.ค. 2569 · พี่เลือกทาง ข 13:26): ไฟล์เดียวพาคีย์ การตั้งค่า คำเรียกเสียง และเพลง ไปเครื่องอื่น ----------
+   ไฟล์ = "BRUME-MOVE-1\n" + ความยาวหัวเรื่อง 10 หลัก + "\n" + หัวเรื่อง JSON + ไฟล์เพลงต่อกัน · ในไฟล์มีคีย์ ส่งให้เครื่องของเราเท่านั้น */
+const MOVE_MAGIC = 'BRUME-MOVE-1\n';
+const MOVE_DEVICE = {micId:'', micLabel:'', micLastId:'', outId:'__mac', micRaw:false};   // ของเฉพาะเครื่อง ไม่พาไป กลับเป็นอัตโนมัติ
+const MOVE_KEEP = ['eulerUser', 'linkKey', 'bk2'];   // ไฟล์จากอีกช่อง: ชื่อช่องติ๊กต็อก รหัสจอ และธงเติมชื่อช่องของหน้านี้ ไม่เปลี่ยนตามไฟล์
+function moveSay(cls, msg){
+  log(cls, msg);
+  for (const id of ['moveNote', 'moveNote2']) { const n = $(id); if (n) { n.textContent = msg; n.classList.remove('muted'); n.style.color = cls === 'err' ? 'var(--err)' : 'var(--ok)'; } }
+}
+function moveState(){   // การตั้งค่าทั้งหมดรวมคีย์ (ไม่ขึ้นกับช่อง จำคีย์ไว้ในเครื่องนี้)
+  const cues = {};
+  for (const c of ST.cues) cues[c.id] = {words:c.words, cooldown:c.cooldown, vol:c.vol, enabled:c.enabled};
+  return JSON.stringify({v:1, settings:Object.assign({}, ST.settings, {rememberKey:true}), cues});
+}
+async function moveExport(){
+  try {
+    let tracks = music.tracks.map(t => ({name:t.name, blob:t.blob}));
+    if (!tracks.length) tracks = await idbGetTracks();
+    tracks = tracks.filter(t => t && t.blob && t.blob.size > 0);
+    const head = {app:'brume-move', v:1, ver:VERSION, from:LS_KEY, at:new Date().toISOString(), ls:moveState(),
+      tracks:tracks.map(t => ({name:String(t.name || 'เพลง'), type:t.blob.type || 'audio/mpeg', size:t.blob.size}))};
+    const hb = new TextEncoder().encode(JSON.stringify(head));
+    const blob = new Blob([MOVE_MAGIC, String(hb.length).padStart(10, '0') + '\n', hb, ...tracks.map(t => t.blob)], {type:'application/octet-stream'});
+    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:'ไฟล์ย้ายเครื่องบูม.brume'});
+    document.body.append(a); a.click(); a.remove();
+    window.__brumeMoveOut = {size:blob.size, tracks:tracks.length};
+    moveSay('sys', `📦 ทำไฟล์ย้ายเครื่องแล้ว ชื่อ ไฟล์ย้ายเครื่องบูม อยู่ในโฟลเดอร์ดาวน์โหลด (คีย์ การตั้งค่า และเพลง ${tracks.length} ไฟล์) · ในไฟล์มีคีย์ของพี่ ส่งให้เครื่องของเราเท่านั้น ใช้เสร็จแล้วลบ`);
+  } catch (e) { moveSay('err', 'ทำไฟล์ย้ายเครื่องไม่สำเร็จ: ' + e.message); }
+}
+async function moveImport(f){
+  if (started) { moveSay('err', 'รับไฟล์ย้ายเครื่องได้ตอนยังไม่กด เริ่มทำงาน — โหลดหน้านี้ใหม่ แล้วกด รับจากเครื่องอื่น อีกครั้ง'); return; }
+  let touched = false;
+  try {
+    if (await f.slice(0, MOVE_MAGIC.length).text() !== MOVE_MAGIC) throw new Error('ไฟล์นี้ไม่ใช่ไฟล์ย้ายเครื่องของบูม (ต้องเป็นไฟล์ชื่อ ไฟล์ย้ายเครื่องบูม)');
+    const h0 = MOVE_MAGIC.length + 11, lenTxt = await f.slice(MOVE_MAGIC.length, h0).text(), hl = /^\d{10}\n$/.test(lenTxt) ? parseInt(lenTxt, 10) : 0;
+    if (!(hl > 0) || h0 + hl > f.size) throw new Error('ไฟล์ย้ายเครื่องไม่ครบ ส่งไฟล์มาใหม่อีกครั้ง');
+    let head = null, saved = null;
+    try { head = JSON.parse(await f.slice(h0, h0 + hl).text()); saved = head && head.app === 'brume-move' && head.v === 1 && typeof head.ls === 'string' ? JSON.parse(head.ls) : null; } catch (e) {}
+    if (!saved || !saved.settings || typeof saved.settings !== 'object') throw new Error('ไฟล์ย้ายเครื่องอ่านไม่ได้ ทำไฟล์ใหม่จากเครื่องเดิมอีกครั้ง');
+    let off = h0 + hl; const tracks = [];
+    for (const t of Array.isArray(head.tracks) ? head.tracks : []) {
+      if (!(t && t.size > 0) || off + t.size > f.size) throw new Error('ไฟล์ย้ายเครื่องไม่ครบ (เพลงขาด) ส่งไฟล์มาใหม่อีกครั้ง');
+      tracks.push({name:String(t.name || 'เพลง'), blob:f.slice(off, off + t.size, t.type || 'audio/mpeg')}); off += t.size;
+    }
+    if (off !== f.size) throw new Error('ไฟล์ย้ายเครื่องไม่ครบ ส่งไฟล์มาใหม่อีกครั้ง');
+    if ((ST.settings.gemKey || ST.settings.eulerKey || ST.settings.dgKey) && !confirm('เครื่องนี้มีคีย์และการตั้งค่าอยู่แล้ว\nรับไฟล์ย้ายเครื่องจะแทนที่คีย์ การตั้งค่า และเพลงของเครื่องนี้ทั้งหมด\nทำต่อไหม')) { moveSay('sys', 'ยกเลิกการรับไฟล์ย้ายเครื่อง ของเดิมในเครื่องนี้อยู่ครบ'); return; }
+    const s = Object.assign({}, saved.settings, MOVE_DEVICE, {rememberKey:true});
+    const other = head.from !== LS_KEY;   // ไฟล์จากอีกช่อง (เช่น ช่องพี่ → ช่องที่สอง): ชื่อช่องติ๊กต็อกกับรหัสจอของหน้านี้ไม่เปลี่ยน
+    if (other) for (const k of MOVE_KEEP) { if (k in ST.settings) s[k] = ST.settings[k]; else delete s[k]; }
+    window.__brumeMoveLock = true;   // กันหน้านี้บันทึกค่าเดิมทับ ระหว่างรอเปิดหน้าใหม่
+    if (tracks.length) {
+      const db = await idbOpen(), tx = db.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put(tracks, 'tracks');
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error || new Error('บันทึกเพลงไม่ได้')); tx.onabort = () => rej(tx.error || new Error('บันทึกเพลงไม่ได้')); });
+      touched = true;
+    }
+    localStorage.setItem(LS_KEY, JSON.stringify({v:1, settings:s, cues:saved.cues || {}}));
+    touched = true;
+    moveSay('sys', `📥 รับจากเครื่องอื่นแล้ว: คีย์ การตั้งค่า และเพลง ${tracks.length} ไฟล์ (ทำจาก ${head.ver || 'รุ่นเดิม'})${other ? ' · ชื่อช่องติ๊กต็อกของหน้านี้ไม่เปลี่ยน' : ''} — กำลังเปิดหน้าใหม่…`);
+    setTimeout(() => location.replace(location.pathname + location.hash), 900);
+  } catch (e) {
+    window.__brumeMoveLock = false;
+    moveSay('err', 'รับจากเครื่องอื่นไม่สำเร็จ: ' + (e && e.message || e) + (touched ? '' : ' · ของเดิมในเครื่องนี้ไม่ถูกแตะ'));
+  }
+}
 function webUiInit(){
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;right:14px;bottom:14px;z-index:99998;max-width:360px;background:#13351f;border:2px solid #2fbf62;color:#fff;border-radius:12px;padding:12px 14px;font-size:16px;box-shadow:0 6px 22px rgba(0,0,0,.45)';
@@ -7141,6 +7227,11 @@ function bindUi(){
     document.body.append(a); a.click(); a.remove();
   };
   $('btnImport').onclick = () => $('importPick').click();
+  // ย้ายเครื่อง (9 ธ.ค. 2569): ปุ่มในตั้งค่าเพิ่มเติม และกล่องบนสุดเมื่อเครื่องนี้ยังไม่มีคีย์เลย (ไม่ขึ้นในหน้าเว็บที่เปิดจากกล่องเขียว เพราะมีกล่องรับคีย์จากไฟล์อยู่แล้ว)
+  $('btnMoveOut').onclick = () => moveExport();
+  for (const id of ['btnMoveIn', 'btnMoveIn2']) $(id).onclick = () => $('movePick').click();
+  $('movePick').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) moveImport(f); };
+  if (!ST.settings.gemKey && !ST.settings.eulerKey && !ST.settings.dgKey && !(/[?&]import=1/.test(location.search) && window.opener)) $('moveNewBox').classList.remove('hide');
   $('importPick').onchange = async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try {
