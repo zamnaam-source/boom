@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.5.1</title>
+<title>เครื่องเสียงบรูม รุ่น 3.5.2</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -439,7 +439,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.5.1 · 9 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.5.2 · 9 ธ.ค. 2569';
 const LS_KEY = 'brume-sound-v1';   // รุ่น 3.5.0: ที่เก็บเดิม คีย์ ชื่อช่อง คำอ่าน อยู่ครบ
 /* ---------- รุ่นไม่มีคลิป รุ่น 1.0 (พี่สั่ง 8 ธ.ค. 2569 · ใช้กับช่องที่มีตะกร้า แยกจากแบบเดิม) ----------
    เปลี่ยนจากแบบเดิม 2 อย่าง ที่เหลือเหมือนเดิมทุกอย่าง
@@ -677,7 +677,8 @@ function bkAfterRead(it){   // บูมอ่านคอมเมนต์จ�
   if (it.bkQueued) return;
   it.bkQueued = true;
   const set = bkMakeSet(it, it.bk.plan); if (!set) return;
-  gem.queue.unshift(set); gemRenderQueue();
+  { let k = 0; while (k < gem.queue.length && gem.queue[k].kind === 'pics') k++; gem.queue.splice(k, 0, set); }   // รุ่น 3.5.2: รูปหลายชุดขึ้นตามลำดับที่อ่าน
+  gemRenderQueue();
   log('sys', `🖼️ อ่านคอมเมนต์จบ — ต่อด้วยรูปโน้ตกลิ่น ${set.cards.join(' · ')}${set.sum ? ' แล้วตัวอักษรสรุป' : ''} (บูมเงียบ)`);
 }
 function bkHostRun(item){   // พี่สั่ง บูมแนะนำกลิ่น… → ขึ้นรูปทันที บูมไม่พูด
@@ -691,6 +692,7 @@ function bkHostRun(item){   // พี่สั่ง บูมแนะนำก
   const set = bkMakeSet(item, plan);
   if (!set) { log('err', `🖼️ หาได้ไม่ถึงกลิ่นที่จะขึ้นรูป: "${t}"`); return false; }
   item.outDone = true;
+  set.hostItem = item; try { set.sig = bkHostSig(item); } catch (e) { set.sig = ''; }   // รุ่น 3.5.2
   log('sys', `🖼️ พี่สั่งแนะนำกลิ่น — ขึ้นรูปโน้ตกลิ่นทันที บูมไม่พูด: ${set.cards.join(' · ')}`);
   picsRun(set);
   return true;
@@ -2890,6 +2892,7 @@ function gemFinish(c, why){
   const recs = it.kind === 'comment' && (c.kind === 'read' || c.kind === 'ro') && gemRecMode() ? gemCustNote(it, c.kind === 'ro' && !(c.sess && c.sess.nv) ? '' : (c.toolCards && c.toolCards.length ? c.toolCards.join(' ') : c.said)) : [];   // รุ่น 2.9.2: สายอ่านอย่างเดียวก็จำข้อความลูกค้า (ไว้ดูเพศ/ความต้องการ)
   c.recs = recs;
   if ((c.firstAt || (c.toolCards && c.toolCards.length)) && c.kind !== 'narr' && it.kind !== 'test' && it.kind !== 'why' && it.kind !== 'intro' && it.kind !== 'gsay' && it.kind !== 'game' && !c.interrupted && narrModeOn()) narrAfter(c);   // รุ่น 3.4.3: ถูกหยุด (บูมต่อ) หรือทำใหม่ → ไม่เปิดคลิป   // รุ่น 3.4.1: ส่งชื่อเงียบๆ ไม่มีเสียงก็เปิดคลิปได้
+  if (it.kind === 'comment' && !c.firstAt && !c.interrupted && !it.bkRequeued && (c.kind === 'ro' || c.kind === 'say') && !(c.toolCards && c.toolCards.length)) bkRetryRead(c, why);   // รุ่น 3.5.2: ไม่มีเสียง → อ่านใหม่
   if (it.kind === 'comment' && it.bk && it.bk.plan && !c.interrupted && !it.bkRequeued) bkAfterRead(it);   // รุ่นไม่มีคลิป: อ่านจบ → รูปโน้ตกลิ่น
   if (it.kind === 'narr' && it.why && !it.test && (!c.interrupted || /ข้าม/.test(String(why || '')))) narrWhyQueue(it);   // รุ่น 3.4.1: คลิปจบ → บูมบอกเหตุผล (ข้อ 16.3 และ 4.1)   // รุ่น 3.2.0: บูมบอกชื่อกลิ่นจบ → ต่อด้วยเสียงบรรยาย
   if (it.kind !== 'test' && it.kind !== 'game' && it.kind !== 'gift' && it.kind !== 'call' && c.kind !== 'ro' && c.kind !== 'say' && c.firstAt && said) gemNoteTopic(c, said);   // รุ่น 3.1.3
@@ -2997,7 +3000,7 @@ function gemVoiceCmd(t){
   gemStopSet(`พี่สั่ง "${raw.length > 24 ? '…' + raw.slice(-20) : raw}"`);
   return true;
 }
-function gemSetPart(x){ return x.kind === 'pics' || x.kind === 'narr' || x.kind === 'why' || x.kind === 'gsay' || x.kind === 'game' || x.kind === 'intro' || (x.kind === 'host' && x.owner); }
+function gemSetPart(x){ return x.kind === 'pics' || x.kind === 'narr' || x.kind === 'why' || x.kind === 'gsay' || x.kind === 'game' || x.kind === 'intro' || (x.kind === 'host' && x.owner && x.cmd !== 'scent'); }   // รุ่น 3.5.2: บูมต่อ ไม่ทิ้งคำสั่งแนะนำกลิ่นของพี่ที่รอคิว
 function gemStopSet(why){
   const c0 = gem.cur;
   gem.hold = false; gem.holdItem = null;
@@ -3008,6 +3011,7 @@ function gemStopSet(why){
   gemStopAll(why, true, false);   // หยุดเรื่องที่พูดอยู่ และเรื่องที่พักไว้ · คอมเมนต์ที่รอยังอยู่
   gameCdStop('บูมต่อ', true);
   liveEmit('end', {kind:'cmd'}); liveEmit('cardoff', {});   // จอบูม: คลิปหายทันที ไม่เล่นต่อจนจบ
+  if (!game.on && bk.revT) { clearTimeout(bk.revT); bk.revT = 0; liveEmit('hintoff', {}); }   // รุ่น 3.5.2: ข้อความเฉลยที่ค้างจอ หายเมื่อพี่สั่ง บูมต่อ
   gem.lastAnswerEnd = 0;
   log('sys', `⏹ ${why} — หยุดทั้งชุดทันที${stopped ? '' : ' (บูมไม่ได้พูดอยู่)'}${dropped ? ` · ทิ้งส่วนที่รอพูด ${dropped} อัน` : ''}${cd ? ' · หยุดนับถอยหลังเกม' : ''} · ไม่ขานรับ${gem.queue.length ? ` · คอมเมนต์รอ ${gem.queue.length} อัน บูมอ่านต่อเอง` : ''} (ข้อ 19)`);
   gemTick(true); gemStatus();
@@ -3124,7 +3128,7 @@ function introPlay(item){   // เล่นเสียงแนะนำตั�
 }
 const HC_NAME_RX = new RegExp('(?<![เแโใไ])(?:น้อง|คุณ)?(?:' + CMD_WAKE_SRC + '|บม)', 'g');   // บม = ไมค์ได้ยินชื่อเพี้ยน (บันทึก 11:01 "บมแนะนำกลิ่น") · ใช้เฉพาะประโยคที่ได้ยินชื่อบูมแล้ว
 const HC_FILL = /^(?:โอเค|เอ่อ|อ่า|อะ|เออ|ok|okay|ค่ะ|คะ|ครับ|คับ|นะ|จ้ะ|จ้า|แล้ว|ก็|งั้น)+/;
-const HC_OPEN_TAIL = '(?:ช่วย|ลอง)?แนะ(?:นำ|น)?(?:กลิ่น|น้ำหอม)?(?:ที่มี|ที่|มี|แบบ|สาย|โทน|ของ|สำหรับ|ให้|ไป|โน้ต|โน๊ต)?(?:ค่ะ|คะ|ครับ|คับ|นะ|เอ่อ|อ่า)*$';
+const HC_OPEN_TAIL = '(?:ช่วย|ลอง)?(?:แนะ(?:นำ|น)?|ขอดู|ขอ|ขึ้น|เปิด)(?:รูป|ชุด)?(?:กลิ่น|น้ำหอม)?(?:ที่มี|ที่|มี|แบบ|สาย|โทน|ของ|สำหรับ|ให้|ไป|โน้ต|โน๊ต)?(?:ค่ะ|คะ|ครับ|คับ|นะ|เอ่อ|อ่า)*$';
 const HC_OPEN_RX = new RegExp('(?<![เแโใไ])(?:น้อง|คุณ)?(?:' + CMD_WAKE_SRC + '|บม)' + HC_OPEN_TAIL), HC_OPEN_F = new RegExp('^' + HC_OPEN_TAIL);
 function hostCmdNorm(text){ return sttFix(String(text || '')).replace(/[\s.,!?'"“”…\-]/g, '').toLowerCase(); }
 function gameCmdHead(rest){   // "บูมเริ่มเกมทายกลิ่นกันเลยค่ะทุกคน" — ขึ้นต้นด้วยคำสั่งเกม แล้วพูดต่อ
@@ -3147,7 +3151,7 @@ function hostCmdOf(text, follow){   // คำสั่งในประโย�
     const g = gameCmdOf(rest) || gameCmdHead(rest);
     if (g) { if (g === 'start' || game.on) return {cmd:'game', game:g}; why = 'คำสั่งเกม แต่ยังไม่มีเกม'; continue; }
     if (GO_HEAD_RX.test(rest)) return {cmd:'stop'};
-    const r = /^(?:ช่วย|ลอง)?แนะน(?:ำ)?/.exec(rest);   // แนะน = ตัวถอดเสียงตัดพยางค์ท้าย (บันทึก 10:41 "บูมแนะน")
+    const r = /^(?:ช่วย|ลอง)?แนะน(?:ำ)?/.exec(rest) || hostAltVerb(rest);   // รุ่น 3.5.2: ขอ ขอดู ขึ้น เปิด + กลิ่น   // แนะน = ตัวถอดเสียงตัดพยางค์ท้าย (บันทึก 10:41 "บูมแนะน")
     if (!r) continue;
     if (/(?:ที่|ว่า|สั่งให้)$/.test(pre) || /ไม่(?:ได้|ต้อง)?(?:สั่ง)?(?:ให้)?$/.test(pre)) { why = 'พูดถึงบูม ไม่ได้สั่ง'; continue; }   // กลิ่นที่บูมแนะนำ · ว่าบูมแนะนำถูก · ยังไม่ได้สั่งให้บูมแนะนำ
     const after = rest.slice(r[0].length);
@@ -3209,6 +3213,19 @@ function gemHostRetext(it, text){   // คำสั่งเดิม ข้อ�
     gemRun(n);
     return true;
   }
+  if (c && c.kind === 'pics' && !c.finished && c.item && c.item.hostItem === it && performance.now() - c.bkStart < BK_REPLAN_MS()) {   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 13:46 14:27 14:39 14:44): รูปขึ้นไปแล้ว พี่พูดต่อจากคำสั่งเดิม
+    const n = Object.assign({}, it, {text, t:performance.now(), amended:(it.amended || 0) + 1, outDone:false, bkCmd:false, recHintTxt:'', recPools:null, askCards:null, askQ:'', likedCard:'', gBasis:null});
+    let sig = '';
+    try { sig = bkHostSig(n); } catch (e) {}
+    if (sig && sig === c.item.sig) { it.text = text; return true; }   // ท่อนที่เพิ่มมาไม่เปลี่ยนผล (เช่น หน่อยครับ) → รูปชุดเดิมเดินต่อ
+    c.dropped = true;
+    gemStop('พี่พูดต่อจากคำสั่งเดิม', true);
+    if (gem.hostLast && gem.hostLast.item === it) Object.assign(gem.hostLast, {item:n, text});
+    if (gem.hostUtt && gem.hostUtt.item === it) gem.hostUtt.item = n;
+    log('sys', `🔁 พี่พูดต่อจากคำสั่งเดิม — ขึ้นรูปใหม่ตามประโยคเต็ม: "${text}"`);
+    gemRun(n);
+    return true;
+  }
   log('skip', `บูมเริ่มทำคำสั่งนี้ไปแล้ว ไม่ทำซ้ำ: "${text}"`);
   return false;
 }
@@ -3216,10 +3233,15 @@ function gemHostAmend(t){   // ตัวถอดเสียงส่งท่�
   const H = gem.hostUtt;
   if (H.texts.get(t.segId) === t.text) return;
   H.texts.set(t.segId, t.text); H.at = performance.now();
-  const text = gemClean([...H.texts.values()].join(' '));
+  const text = hostNameFix(gemClean([...H.texts.values()].join(' ')));
   const it = H.item, d = hostCmdOf(text, H.follow);
   if (!d.cmd) return;
   if (!it || !it.cmd) {   // ท่อนแรกยังไม่ใช่คำสั่ง (สั้นไป) → ประโยคเต็มเป็นคำสั่งแล้ว ทำตอนนี้
+    if (d.cmd === 'scent' && hostCmdOpen(text, H.follow)) {   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 13:46): คำสั่งยังไม่จบ ("บูมแนะนำกลิ่น") → กลับไปฟังต่อ รอพี่พูดจบ
+      const nw = performance.now();
+      gem.listen = {texts:new Map(H.texts), startedAt:nw, lastChange:nw, ended:!!(t.engine === 'dg' ? t.speechFinal : t.isFinal), lastWordEnd:null, engine:t.engine, follow:!!H.follow, afterCall:!!H.afterCall};
+      gem.hostUtt = null; gemListenCheck(); return;
+    }
     log('sys', `👂 ตัวถอดเสียงส่งประโยคเต็มมา เป็นคำสั่งแล้ว: "${text}"`);
     const n = {kind:'host', text, t:performance.now(), spokenEndWall:null, follow:H.follow, afterCall:H.afterCall, heardAt:H.heardAt, voice:true};
     H.item = n; gemEnqueue(n); return;
@@ -3478,7 +3500,7 @@ const SCENT_LIST = [...SCENT_KB.matchAll(/^- ([^\[\n|]+?) \[การ์ด: ([^
 const SCENT_NAMES = SCENT_LIST.map(s => s.th[0]);
 // รุ่น 3.1.0 (เจ้าของสั่ง 5 ธ.ค. 16:06): อัคเปชเก่าเปลี่ยนชื่อเป็น โรเซ โดบ · ลบข้อมูลเดิมทิ้ง · ชื่อเก่า อัคเปช อัคแปซ อาร์เปจ arpège arpage นับเป็นกลิ่นรุ่นเก่า (บูมไม่อ่านชื่อ ขอบคุณอย่างเดียว)
 const SCENT_EXTRA_ALIAS = {};
-const SCENT_LAT_ALIAS = {};
+const SCENT_LAT_ALIAS = {'new baby powder':['baby powder', 'babypowder']};   // รุ่น 3.5.2 (พี่สั่ง 9 ธ.ค. 15:27): ไม่ต้องมีคำว่า new
 for (const s of SCENT_LIST) for (const a of (SCENT_EXTRA_ALIAS[s.orig] || [])) { if (!s.alias.includes(a)) s.alias.push(a); if (!s.th.includes(a)) s.th.push(a); }
 // รุ่น 2.9 (เจ้าของสั่ง 30 พ.ย. 14:58 ข้อ 1.5): กลิ่นที่งดแนะนำ (กันคนเข้าใจผิดว่าโยงกับแบรนด์อื่น · เจ้าของจะเปลี่ยนชื่อเร็วๆ นี้)
 // บูมอ่านคอมเมนต์ที่พูดถึงได้ แต่ห้ามตอบ ห้ามแนะนำ · ไม่อยู่ในเกม · วงล้อไม่ชี้
@@ -3516,7 +3538,7 @@ function oldUnknownLatin(text){
   if (OLD_HINT_RX.test(raw)) for (const q of s.match(/[a-z][a-z'’\-]{3,}(?:\s+[a-z][a-z'’\-]+)*/g) || []) { const u = unknown(q); if (u) return u; }
   return '';
 }
-const SCENT_SOUND = {'prestance':'เพรสตองส์|เพรสตองซ์|เพรสทองซ์|เพรสตอง', "rosée d'aube":'โรเซ่โดบ|โรเซโดบ|โรเซ่โด๊บ|โรเซโด๊บ', 'fleur mauve':'เฟลอร์โมฟ|เฟลอโมฟ', 'sillage profond':'ซียาฌโปรฟง|ซียาจโปรฟง|ซิยาชโปรฟง', "joie d'exister":'ฌวาเดกซิสเต|จัวเดกซิสเต|ชวาเดกซิสเต', 'floriane':'ฟลอริยาน|ฟลอเรียน', 'chère élégante':'แชร์เอเลก็อง|แชเอเลกองต์|ณากู๊ดโซฮอต', 'demoiselle':'เดอมัวแซล|เดอมวาแซล|เดมัวแซล', 'feu cristal':'เฟอคริสตาล|เฟอคริสตัล', 'de fleur':'เดอเฟลอร์', 'sensualité':'ซองซูอาลิเต|ซองซัวลิเต้', 'envol':'อองโวล', 'noir rosé':'นัวร์โรเซ|นัวโรเซ', 'troublant':'ทรูบลอง', 'savoureuse':'ซาวูเรอซ|ซาวูเริซ', 'malicieuse':'มาลีซีเยอซ|มาลิซิเยอซ', 'ombre':'อองบร์|ออมเบร|อมเบรอ', 'arpège':'อาร์เปฌ|อาร์แปช|อาร์เปจ', 'chérie':'แชรี|เชอรี', 'baies, rose':'เบโรซ|เบส์โรส', 'merveille':'แมร์แวย|แมร์เวย์', 'envoûtement':'อองวูตมอง|อองวูตม็อง', 'aurélis':'โอเรลิส', "lueur d'iris":'ลือเออร์ดีริส|ลือเออดีริส', 'safran sucré':'ซาฟรองซูเคร|ซาฟรองซูเกร', 'club privé':'คลับพรีเว|เคลิบพรีเว', 'allégresse':'อาเลเกรส|อัลเลเกรส', 'hibiscus':'อิบิสกุส|ฮิบิสคัส', "nar d'oud":'นาร์ดูด|นาร์ดู้ด|ณาดูด', 'chocobombe':'ช็อกโกบอมบ์|ช็อคโกบอม', 'journal':'ฌูร์นาล|จูร์นาล|เจอร์นัล', 'lys blanc':'ลิสบลอง|ลีสบล็อง', 'santal noble':'ซองตาลโนเบลอ|ซองตาลโนเบิล', 'iris nuage':'อีรีสนูอาฌ|ไอริสนูอาจ', 'âme ambrée':'อามอองเบร|อามแอมเบร', 'âme de soie':'อามเดอซวา|อามเดอซัว', 'indompté':'แอ็งดงเต|อินดอมเต|แองดงเต', 'extrême':'เอ็กซ์แตรม|เอ็กซ์ตรีม', 'but':'บูต(?!ิ)', 'homme frais':'ออมเฟร|ออมเฟรซ', 'désir':'เดซีร์|เดซีร', 'aureum':'ออเรียม|โอเรอุม', 'mythe':'มีท(?!ติ|็|๊|อป)', 'triomphe':'ทรีอองฟ์|ทริยองฟ์', 'heavenborn girl':'เฮฟเวนบอร์นเกิร์ล', 'luxury rose':'ลักชัวรีโรส|ลักซ์ชัวรี่โรส', 'new baby powder':'นิวเบบี้พาวเดอร์', 'i am siam':'ไอแอมสยาม', 'oolong':'อูหลง|อูลอง'};
+const SCENT_SOUND = {'prestance':'เพรสตองส์|เพรสตองซ์|เพรสทองซ์|เพรสตอง', "rosée d'aube":'โรเซ่โดบ|โรเซโดบ|โรเซ่โด๊บ|โรเซโด๊บ', 'fleur mauve':'เฟลอร์โมฟ|เฟลอโมฟ', 'sillage profond':'ซียาฌโปรฟง|ซียาจโปรฟง|ซิยาชโปรฟง', "joie d'exister":'ฌวาเดกซิสเต|จัวเดกซิสเต|ชวาเดกซิสเต', 'floriane':'ฟลอริยาน|ฟลอเรียน', 'chère élégante':'แชร์เอเลก็อง|แชเอเลกองต์|ณากู๊ดโซฮอต', 'demoiselle':'เดอมัวแซล|เดอมวาแซล|เดมัวแซล', 'feu cristal':'เฟอคริสตาล|เฟอคริสตัล', 'de fleur':'เดอเฟลอร์', 'sensualité':'ซองซูอาลิเต|ซองซัวลิเต้', 'envol':'อองโวล', 'noir rosé':'นัวร์โรเซ|นัวโรเซ', 'troublant':'ทรูบลอง', 'savoureuse':'ซาวูเรอซ|ซาวูเริซ', 'malicieuse':'มาลีซีเยอซ|มาลิซิเยอซ', 'ombre':'อองบร์|ออมเบร|อมเบรอ', 'arpège':'อาร์เปฌ|อาร์แปช|อาร์เปจ', 'chérie':'แชรี|เชอรี', 'baies, rose':'เบโรซ|เบส์โรส', 'merveille':'แมร์แวย|แมร์เวย์', 'envoûtement':'อองวูตมอง|อองวูตม็อง', 'aurélis':'โอเรลิส', "lueur d'iris":'ลือเออร์ดีริส|ลือเออดีริส', 'safran sucré':'ซาฟรองซูเคร|ซาฟรองซูเกร', 'club privé':'คลับพรีเว|เคลิบพรีเว', 'allégresse':'อาเลเกรส|อัลเลเกรส', 'hibiscus':'อิบิสกุส|ฮิบิสคัส', "nar d'oud":'นาร์ดูด|นาร์ดู้ด|ณาดูด', 'chocobombe':'ช็อกโกบอมบ์|ช็อคโกบอม', 'journal':'ฌูร์นาล|จูร์นาล|เจอร์นัล', 'lys blanc':'ลิสบลอง|ลีสบล็อง', 'santal noble':'ซองตาลโนเบลอ|ซองตาลโนเบิล', 'iris nuage':'อีรีสนูอาฌ|ไอริสนูอาจ', 'âme ambrée':'อามอองเบร|อามแอมเบร', 'âme de soie':'อามเดอซวา|อามเดอซัว', 'indompté':'แอ็งดงเต|อินดอมเต|แองดงเต', 'extrême':'เอ็กซ์แตรม|เอ็กซ์ตรีม', 'but':'บูต(?!ิ)', 'homme frais':'ออมเฟร|ออมเฟรซ', 'désir':'เดซีร์|เดซีร', 'aureum':'ออเรียม|โอเรอุม', 'mythe':'มีท(?!ติ|็|๊|อป)', 'triomphe':'ทรีอองฟ์|ทริยองฟ์', 'heavenborn girl':'เฮฟเวนบอร์นเกิร์ล', 'luxury rose':'ลักชัวรีโรส|ลักซ์ชัวรี่โรส', 'new baby powder':'นิวเบบี้พาวเดอร์|นิวเบบี้|เบบี้พาวเดอร์|เบบี้เพาเดอร์|เบบี้พาวเด้อ|เบบี้ปาวเดอร์|เบบี๋พาวเดอร์|เบี้พาวเดอร์|แป้งเด็ก|แป้งเบบี้', 'i am siam':'ไอแอมสยาม', 'oolong':'อูหลง|อูลอง'};
 const SCENT_LOOK = {'แพร':'(?![ไวว่]|พรรณ)', 'แพร์':'(?![ไวว่])', 'บลู':'(?!ม|เบอร์|เบล|ทูธ|ทูท)', 'มีต':'(?!ติ)', 'บุท':'', 'แมร์':''};   // รุ่น 2.6: บลูเบอร์รี่ บลูเบล บลูทูธ ไม่ใช่กลิ่น บลู
 const SCENT_LOOKBACK = {'แพร':'(?<!ลูก)', 'แพร์':'(?<!ลูก)'};   // รุ่น 2.6: ลูกแพร์ (โน้ต) ไม่ใช่กลิ่น แพร
 const SCENT_TAIL = '(?![\\u0E31\\u0E34-\\u0E3A\\u0E47-\\u0E4E])';   // รุ่น 2.6: ห้ามจับกลางคำที่ยังมีสระ/วรรณยุกต์ตามมา (มีตัว ไม่ใช่กลิ่น มีต)
@@ -3531,6 +3553,96 @@ function scentRxOf(s){
   return {n: s.th[0], orig: s.orig, loose: scentLooseOf(s), rx: new RegExp([...th, ...extra].join('|')), lrx: new RegExp('(^|[^a-z])(?:' + [lat, ...(SCENT_LAT_ALIAS[s.orig] || []).map(a => latinKey(a).replace(/[^a-z' ]/g, ' ').trim().split(/\s+/).join("[\\s\\-']*"))].join('|') + ')' + (strict ? '(?![a-z])(?!\\s+[a-z])' : '($|[^a-z])'), 'i')};
 }
 const SCENT_RX = SCENT_LIST.map(scentRxOf);
+/* ---------- รุ่น 3.5.2 (9 ธ.ค. 2569 · บันทึกไลฟ์ 13:45–14:51 และพี่สั่ง 15:27–15:31) ---------- */
+const BK_REPLAN_MS = () => +(window.__BRUME_REPLAN_MS || 5000);
+// ชื่อกลิ่นแบบตัวสะกดอังกฤษ ไม่มีช่องว่าง → ชื่อบนการ์ด (ใช้กับเสียงพี่ที่ตัวถอดเสียงแยกเป็นตัวอักษร เช่น "n ew b ab y p ow der")
+const HOST_LAT_KEYS = (() => {
+  const L = [];
+  for (const s of SCENT_LIST) for (const k of new Set([s.orig, ...(SCENT_LAT_ALIAS[s.orig] || [])].map(a => latinKey(a).replace(/[^a-z]/g, '')).filter(Boolean))) L.push([k, s.card]);
+  return L.sort((a, b) => b[0].length - a[0].length);
+})();
+function hostNameFix(text){   // เสียงพี่ หรือคำสั่งที่พี่พิมพ์จากช่องร้าน: ชื่อกลิ่นที่ถอดมาไม่ตรงตัว
+  let t = String(text || '');
+  t = t.replace(/(?<![A-Za-z])[A-Za-z]{1,6}(?:\s+[A-Za-z]{1,6})+(?![A-Za-z])/g, run => {
+    const j = run.replace(/\s+/g, '').toLowerCase();
+    for (const [k, card] of HOST_LAT_KEYS) if (k.length >= 5 ? j.includes(k) : j === k) return ' ' + card + ' ';
+    return run;
+  });
+  t = t.replace(/((?:กลิ่น|แนะนำ|ขอดู|ขอ|ขึ้น|เปิด)\s*)แม(?=\s*(?:$|ให้|หน่อย|ครับ|คับ|ค่ะ|คะ|นะ|ด้วย|เลย|ที|ซิ|สิ))/g, '$1แมร์');   // "กลิ่นแม" ท้ายคำสั่ง = แมร์ (ไม่ใช่ แม่ แมว แมน)
+  return t.replace(/\s+/g, ' ').trim();
+}
+// พี่สั่ง 15:30: บูมขอกลิ่น… บูมขอดูกลิ่น… บูมขึ้นกลิ่น… บูมเปิด…กลิ่น… = บูมแนะนำกลิ่น… · ต้องตามด้วยคำว่ากลิ่น (หรือ รูปกลิ่น ชุดกลิ่น โน้ตกลิ่น) หรือชื่อกลิ่นของร้านทันที
+function hostAltVerb(rest){
+  const m = /^(?:ช่วย|ลอง)?(?:ขอดู|ขอ(?!บ)|ขึ้น|เปิด)(?:ให้ดู|ให้|หน่อย)?/.exec(String(rest || ''));
+  if (!m) return null;
+  const after = rest.slice(m[0].length);
+  if (/^(?:รูป|ชุด|โน้ต|โน๊ต)?(?:ของ)?กลิ่น/.test(after)) return m;
+  const nm = gemScentsIn(after)[0];
+  if (!nm) return null;
+  const x = SCENT_RX.find(r => r.n === nm), sp = latinKey(after), a = x ? sp.replace(/[\s\-]+/g, '').search(x.rx) : -1, l = x ? x.lrx.exec(sp) : null;
+  return (a >= 0 && a <= 4) || (l && l.index <= 4) ? m : null;   // "บูมขอดูแมร์" · "บูมขอบคุณ…" "บูมเปิดเพลง…" ไม่นับ
+}
+// พี่สั่ง 15:30: พิมพ์คำสั่งจากช่องร้านเอง บูมไม่อ่าน แต่คำสั่งต้องทำตาม · คืนประโยคคำสั่ง หรือ '' ถ้าไม่ใช่คำสั่ง
+function ownCmdText(text){
+  const raw = hostNameFix(gemClean(text));
+  if (!raw) return '';
+  if (gemHasWake(norm(raw))) { const d = hostCmdOf(raw, false); return d.cmd && d.cmd !== 'intro' ? raw : ''; }
+  const k = hostCmdNorm(raw).replace(HC_FILL, '');
+  if (!/^(?:ช่วย|ลอง)?แนะน(?:ำ)?/.test(k) && !hostAltVerb(k)) return '';   // ไม่พิมพ์ชื่อบูม: รับเฉพาะคำสั่งให้ขึ้นกลิ่น
+  const cand = 'บูม' + raw;
+  return hostCmdOf(cand, false).cmd === 'scent' ? cand : '';
+}
+// ผลที่คำสั่งของพี่จะได้ ไม่นับส่วนที่สุ่ม (ชื่อกลิ่น · ถามเรื่องกลิ่น · แนว โอกาส · เพศ · จำนวน) — ไว้ดูว่าท่อนที่มาเพิ่มทำให้ผลเปลี่ยนไหม
+function bkHostSig(item){
+  const x = Object.assign({}, item, {bkCmd:true, recHintTxt:'', recPools:null, askCards:null, likedCard:''});
+  let out = '';
+  try { out = gemHostHint(x) || ''; } catch (e) {}
+  const t = String(x.text || ''), named = scentNamed(t);
+  if (named.length) return ['N', named.join(','), x.askCards ? 'ask:' + x.askCards.join(',') : '', x.likedCard || '', x.likedCard ? String(x.recHintTxt || '') : ''].join('|');   // สั่งชื่อกลิ่น: ดูแค่ชื่อกลิ่น (พี่พูดต่อว่า กลิ่นยูนิเซ็กส์นะครับ รูปไม่ขึ้นใหม่)
+  return ['G', String(x.recHintTxt || ''), (x.recPools && x.recPools.length ? x.recPools : recPools(nvTextGender(t), '')).join(''), recWantN(t), out.replace(/\s+/g, ' ')].join('|');
+}
+// บันทึกไลฟ์ 9 ธ.ค. 13:49: เจมินายตอบกลับมาแบบไม่มีเสียง คอมเมนต์เลยไม่ถูกอ่าน → อ่านใหม่ทันที · ยังเงียบอีก ให้สายพูดเป๊ะอ่านข้อความนั้นตรงๆ (เฉพาะข้อความที่ไม่มีตัวเลข ราคา โปร ของแถม)
+const BK_RETRY_UNSAFE = /\d|ราคา|เท่าไ|กี่บาท|กี่ตัง|โปร|ส่วนลด|ลดราคา|ลดได้|โค้ด|ส่งฟรี|แถม/;
+function bkRetryRead(c, why){
+  const it = c.item, n = it.nvTries || 0;
+  if (n >= 2) return false;
+  const next = Object.assign({}, it, {nvTries:n + 1, bkRequeued:false, bkQueued:false, interject:false});
+  if (n >= 1) {
+    if (it.bkSay) return false;
+    const nm = it.bk && it.bk.ugly ? '' : bkNameSay(it.name);
+    if (it.oldScent || oldScentHit(it.text)) next.bkSay = `พี่${nm} ขอบคุณที่เข้าชมไลฟ์สดนะคะ`;
+    else {
+      const body = gemSayNames(recHintWords(bkAbbr(bkTextFor(it)))).replace(/[\p{Extended_Pictographic}️‍]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+      if (!body || BK_RETRY_UNSAFE.test(body) || BK_DRINK_RX.test(body)) return false;
+      next.bkSay = `พี่${nm} ${/ไหม|มั้ย|มั๊ย|หรอ|เหรอ|หรือ|\?|อะไร|ยังไง|อย่างไร|ไหน|กี่/.test(body) ? 'ถามว่า' : 'บอกว่า'} ${body}`;
+    }
+    next.bkFallback = true;
+  }
+  it.bkRequeued = true;
+  gem.queue.unshift(next); gemRenderQueue();
+  log('sys', `↩️ บูมยังไม่ได้อ่านคอมเมนต์ของพี่${it.name || 'ผู้ชม'} (${why}) — ${next.bkFallback ? 'ให้สายพูดเป๊ะอ่านข้อความตรงๆ' : 'อ่านใหม่ทันที'}`);
+  return true;
+}
+// อ่านเพี้ยน (บันทึกไลฟ์ 9 ธ.ค. 14:22 14:35 13:53): ตัวย่อเพศ · ชื่อกลิ่นของร้านที่พิมพ์อังกฤษ · หลักหมื่น · ถามราคา
+function bkAbbr(t){ return String(t || '').replace(/(^|\s)ช(?=\s|$)/g, '$1ผู้ชาย').replace(/(^|\s)ญ(?=\s|$)/g, '$1ผู้หญิง'); }
+function bkReadHints(item){
+  const t = String(item.text || ''), out = [];
+  let named = [];
+  try { named = item.bk && item.bk.brand ? [] : scentNamed(t); } catch (e) {}
+  if (named.length) out.push(`(ในข้อความมีชื่อกลิ่นของร้าน: ${named.map(recSay).join(' · ')} → อ่านชื่อนี้ตามรายชื่อได้เลย ไม่ใช่แบรนด์อื่น ห้ามพูดแทนว่า กลิ่นที่พี่ถามมา)`);
+  const k = recNorm(t);
+  if (/หลัก(?:ร้อย|พัน|หมื่น|แสน|ล้าน)/.test(k) && !/ราคา|เท่าไ|กี่บาท|กี่ตัง/.test(k)) out.push('(คำว่า หลักร้อย หลักพัน หลักหมื่น ในข้อความนี้บอกระดับของน้ำหอม ไม่ใช่การถามราคา → อ่านข้อความตามที่พิมพ์ ไม่ต้องพูดว่าถามเรื่องราคา)');
+  else if (/ราคา|เท่าไ|กี่บาท|กี่ตัง/.test(k)) out.push('(คอมเมนต์นี้ถามเรื่องราคา → พูดว่าพี่คนนี้ถามเรื่องราคา แล้วต้องพูดต่อท้ายให้ครบทุกคำว่า "ดูราคาได้ในตะกร้าเลยนะคะ")');
+  return out.length ? '\n' + out.join('\n') : '';
+}
+// พี่สั่ง 15:30 และ 15:31: เสียงท้ายเกมเสี่ยงโดนติ๊กต็อกจำกัด → ท้ายเกมขึ้นเป็นข้อความ พี่อ่านเอง บูมไม่พูด
+function bkRevealShow(card){
+  clearTimeout(bk.revT);
+  liveEmit('hint', {n:0, title:'เกมทายชื่อกลิ่น · เฉลย', text:`คำตอบคือกลิ่น ${card}`, sub:'ขอบคุณทุกคนที่ร่วมทาย'});
+  if (SCENT_WHEEL[card]) liveEmit('scent', {name:card, fam:SCENT_WHEEL[card]});
+  bk.revT = setTimeout(() => { bk.revT = 0; if (!game.on) liveEmit('hintoff', {}); }, BK_SUM_SEC() * 1000);
+  log('sys', `📝 เฉลยขึ้นจอเป็นข้อความ ${BK_SUM_SEC()} วินาที พี่อ่านเอง บูมไม่พูด: "คำตอบคือกลิ่น ${card}"`);
+}
 // รุ่น 2.5.4: เปลี่ยนชื่อกลิ่นในข้อความ (คอมเมนต์ · คำพูดของพี่) เป็นคำอ่านแยกพยางค์ก่อนส่งให้บูม — บูมอ่านตัวสะกดการ์ด/ขวดเพี้ยน
 function scentSayRxOf(s){
   const th = s.th.filter(x => x !== s.say).map(x => x.replace(/\s+/g, ''))   // ตัวสะกดที่ต่างจากคำอ่าน (รวมตัวที่ไม่มีขีด) → เปลี่ยนเป็นคำอ่านแยกพยางค์
@@ -3755,7 +3867,7 @@ const OCC_RULES = [
   ['ปาร์ตี้กลางคืน', /เที่ยวกลางคืน|เที่ยวผับ|ปาร์ตี้|ปาร์ตี้|party|ผับ|(?:^|[^a-z])pub(?![a-z])|บาร์(?!บี|เบอร์)|(?:^|[^a-z])bar(?![a-z])|แดนซ์|เธค|(?<!เ)คลับ|(?:^|[^a-z])club(?!\s*priv)|คอนเสิร์ต|concert|สังสรรค์|ร้านเหล้า|กินเหล้า|นั่งดริ้งค์/g],
   ['ออกงาน', /ออกงาน|ไปงาน(?!ศพ)|งานแต่ง|งานเลี้ยง|งานกาลา|กาล่า|gala|อีเว้นท์|อีเวนต์|อีเว้นต์|(?:^|[^a-z])events?(?![a-z])|งานพิธี|งานบวช|รับปริญญา|งานวันเกิด|งานบุญ|ชุดราตรี|wedding/g],
   ['ไปเรียน', /ไปเรียน|เรียนหนังสือ|โรงเรียน|มหาลัย|มหาวิทยาลัย|มหา'ลัย|นักเรียน|นักศึกษา|ม\.?ปลาย|ม\.?ต้น|มัธยม|เข้าเรียน|ไปติว|ครูจับ|ครูได้กลิ่น|อาจารย์จับ|school|university|college|campus/g],
-  ['เดท', /ออกเดท|ออกเดต|เดท|เดต|(?:^|[^a-z])date(?![a-z])|ดินเนอร์|dinner|กินข้าวกับแฟน|ไปกับแฟน|เจอแฟน|ไปหาแฟน|นัดแฟน|ครบรอบ|วาเลนไทน์|valentine|ขอแต่งงาน|คนคุย|ไปจีบ/g],
+  ['เดท', /ออกเดท|ออกเดต|เดท|เดต|(?:^|[^a-z])date(?![a-z])|ดินเนอร์|dinner|กินข้าวกับแฟน|ไปกับแฟน|เจอแฟน|ไปหาแฟน|นัดแฟน|ครบรอบ|วาเลนไทน์|valentine|ขอแต่งงาน|คนคุย|ไปจีบ|รักครั้งใหม่|นัดเจอ(?:รัก|แฟน|คนที่ชอบ|หนุ่ม|สาว)|นัดบอด|นัดแรก|พบรัก/g],
   ['ทะเล กลางแจ้ง', /ไปทะเล|เที่ยวทะเล|ทะเล|ชายหาด|หาด(?!ใหญ่)|beach|กลางแจ้ง|outdoor|เดินป่า|แคมป์|camping|ปีนเขา|ภูเขา|อากาศร้อน|หน้าร้อน|แดดแรง|ตากแดด|สงกรานต์/g],
   ['ออกกำลังกาย', /ออกกำลังกาย|ออกกำลัง|เข้ายิม|ไปยิม|ยิม|(?:^|[^a-z])gym|ฟิตเนส|fitness|เล่นกีฬา|กีฬา|ฟุตบอล|เตะบอล|เล่นบอล|ตีแบด|แบดมินตัน|ไปวิ่ง|วิ่งออกกำลัง|มาราธอน|โยคะ|yoga|ปั่นจักรยาน|เหงื่อ/g],
   ['ทำงาน', /ไปทำงาน|ใส่ทำงาน|ใช้ทำงาน|ที่ทำงาน|ทำงาน|ออฟฟิศ|ออฟฟิต|office|ประชุม|ใส่สูท|ใส่เชิ้ต|ชุดทำงาน|มนุษย์เงินเดือน|วัยทำงาน/g],
@@ -4403,7 +4515,7 @@ function gemComposeBody(item, kind){
       return `[คอมเมนต์ถามกลิ่นเก่า] ชื่อ: ${item.name || 'ผู้ชม'}`;
     }
   }
-  if ((kind === 'read' && !gemRecMode()) || kind === 'ro') return `[อ่านคอมเมนต์] ชื่อ: ${bkNameFor(item)}\nข้อความ: ${gemSayNames(recHintWords(bkTextFor(item)))}${bkUglyNote(item)}` + (item.emo || !/[\p{L}\p{N}]/u.test(String(item.text || '')) ? '\n(มีแต่อีโมจิ → บอกชื่ออีโมจิเป็นคำสั้นๆ เช่น "พี่<ชื่อ> ส่งรูปบ้านกับหัวใจสีส้มมาค่ะ" · ข้อ 14)' : '');
+  if ((kind === 'read' && !gemRecMode()) || kind === 'ro') return `[อ่านคอมเมนต์] ชื่อ: ${bkNameFor(item)}\nข้อความ: ${gemSayNames(recHintWords(bkAbbr(bkTextFor(item))))}${bkUglyNote(item)}${bkReadHints(item)}` + (item.emo || !/[\p{L}\p{N}]/u.test(String(item.text || '')) ? '\n(มีแต่อีโมจิ → บอกชื่ออีโมจิเป็นคำสั้นๆ เช่น "พี่<ชื่อ> ส่งรูปบ้านกับหัวใจสีส้มมาค่ะ" · ข้อ 14)' : '');
   if (kind === 'read') {
     const nm = item.name || 'ผู้ชม', cu = gemCustGet(item);
     let body = `[คอมเมนต์] ชื่อ: ${nm}\nข้อความ: ${gemSayNames(recHintWords(item.text))}`;
@@ -4520,6 +4632,10 @@ function gemEnqueue(item){
     log('sys', 'บรูมเลิกเรื่องที่หยุดค้างไว้ แล้วตอบเรื่องใหม่ของพี่');
   }
   // รุ่น 2.3: เจ้าของร้านเรียก/พิมพ์ถาม ระหว่างบรูมพูดอยู่ → ไม่ตัด บรูมพูดเรื่องเดิมจนจบ แล้วตอบพี่ต่อทันที (หยุดเดี๋ยวนี้กด Esc)
+  if (item.kind === 'host' && item.cmd === 'scent' && gem.cur && gem.cur.kind === 'pics' && !gem.cur.finished) {   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:27 14:38): คำสั่งใหม่ของพี่ไม่ต้องรอรูปชุดเดิมจบ
+    log('sys', '🔁 พี่สั่งแนะนำกลิ่นใหม่ตอนรูปชุดเดิมยังอยู่บนจอ — ขึ้นรูปตามคำสั่งใหม่ทันที (ข้อ 16.2)');
+    gemStop('พี่สั่งแนะนำกลิ่นใหม่', true);
+  }
   if (gem.cur) {
     item.owner = true;
     gem.queue = gem.queue.filter(x => !x.owner || x.kind === 'game');   // รุ่น 2.7: เรื่องเกมที่รอพูดไม่ทิ้ง
@@ -4642,7 +4758,10 @@ function gemPickComment(now){
   }
   if (now - gem.lastAnswerEnd < 350) return;      // เว้นจังหวะสั้นๆ ระหว่างคำตอบ
   if (game.on && game.hw && !game.hw.done && !gem.queue.some(x => x.owner || x.kind === 'game')) { logOnce('bkhintwait', 'sys', `⏳ พี่กำลังอ่านคำใบ้ — คอมเมนต์รอจนเริ่มนับถอยหลัง (ไม่เกิน ${BK_HINT_WAIT()} วินาที เหมือนตอนบูมพูดคำใบ้ในแบบเดิม)`, 20000); return; }   // รุ่นไม่มีคลิป
-  { const ni = gem.queue.findIndex(x => x.kind === 'pics' || x.kind === 'narr' || x.kind === 'why'); if (ni >= 0) { const it = gem.queue.splice(ni, 1)[0]; gemRenderQueue(); gemRun(it); return; } }   // รุ่น 3.2.0: เสียงบรรยายต่อจากคำแนะนำ เล่นก่อนเรื่องอื่น
+  { const ni = gem.queue.findIndex(x => x.kind === 'pics' || x.kind === 'narr' || x.kind === 'why');
+    const canRead = ST.settings.gemWait === false || gemOwnerQuiet(now) >= 1200;
+    const hold = ni >= 0 && gem.queue[ni].kind === 'pics' && now - (gem.queue[ni].t || now) < 20000 && gem.queue.some(x => x.owner || x.kind === 'gift' || (x.kind === 'comment' && canRead));   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:38 รอ 109 วินาที): คอมเมนต์ ของขวัญ และคำสั่งพี่ที่รออยู่ ได้ก่อนรูปชุดถัดไป
+    if (ni >= 0 && !hold) { const it = gem.queue.splice(ni, 1)[0]; gemRenderQueue(); gemRun(it); return; } }
   // คำถามของเจ้าของร้านรอได้ 3 นาที · รุ่น 2.6 (เจ้าของสั่ง 29 พ.ย.): คอมเมนต์และของขวัญไม่ทิ้งเพราะรอนาน ตอบทุกอัน
   gem.queue = gem.queue.filter(x => { const ok = !x.owner || now - x.t < 180000; if (!ok) log('skip', `คำถามของพี่ค้างนานเกินไป ข้าม: ${x.kind === 'game' ? x.label : x.text || ''}`); return ok; });
   if (!gem.queue.length) { if (gem.waitingOwner) { gem.waitingOwner = false; gemStatus(); } gemRenderQueue(); return; }
@@ -4654,7 +4773,8 @@ function gemPickComment(now){
       if (!gem.waitingOwner) { gem.waitingOwner = true; gemStatus(); logOnce('gemwait', 'sys', `⏳ มีคอมเมนต์รอ ${gem.queue.length} อัน — รอพี่พูดจบก่อน (เงียบ 1.2 วินาที)`, 30000); }
       return;
     }
-    i = gem.queue.findIndex(x => x.buy);
+    i = gem.queue.findIndex(x => x.buy && x.kind !== 'pics');
+    if (i < 0) i = gem.queue.findIndex(x => x.kind !== 'pics');   // รุ่น 3.5.2: รูปชุดที่รอ ขึ้นหลังอ่านคอมเมนต์ที่รอครบ
     if (i < 0) i = 0;
   }
   gem.waitingOwner = false;
@@ -4746,13 +4866,14 @@ function gemListenCheck(){
   const now = performance.now();
   const raw = [...L.texts.values()].join(' ');
   const rest0 = gemStripWake(norm(raw)), nameOnly = rest0.length < 2 || /^(?:บู|บรู|บลู|บุ|บู้|บุ้)$/.test(rest0);   // รุ่น 3.1.2: "บู" (ตัวถอดเสียงตัดชื่อ) = เรียกชื่ออย่างเดียว (บันทึก 21:21 บูมตอบ ค่ะพี่)
+  const quiet = now - (vad.lastSpeech || 0) >= 450;   // รุ่น 3.5.2: พี่หยุดพูดแล้วหรือยัง
   const idle = now - L.lastChange, open = hostCmdOpen(raw, L.follow);   // รุ่น 3.4.3: คำสั่งที่ยังพูดไม่จบ ("บูมแนะนำกลิ่น…") รอพี่พูดต่ออีกนิด
   let go = false;
   if (now - L.startedAt > 10000) go = true;
   else if (nameOnly) go = idle >= 1800;                       // เรียกชื่อเฉยๆ → รอดูว่าจะถามต่อไหม
-  else if (L.ended) go = !open || (idle >= 900 && now - (vad.lastSpeech || 0) >= 450) || idle >= 1600;   // ตัวถอดเสียงบอกว่าพูดจบประโยค
-  else if (idle >= 700 && now - (vad.lastSpeech || 0) >= 450) go = !open || idle >= 900;
-  else if (idle >= 1600) go = true;
+  else if (L.ended) go = !open || (idle >= 900 && quiet) || idle >= (quiet ? 1600 : 3500);   // ตัวถอดเสียงบอกว่าพูดจบประโยค
+  else if (idle >= 700 && quiet) go = !open || idle >= 900;
+  else if (idle >= (open && !quiet ? 3500 : 1600)) go = true;   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:27): คำสั่งยังไม่จบและพี่ยังพูดอยู่ รอตัวถอดเสียงตามให้ทัน
   if (!go) return;
   gem.listen = null;
   gem.hostUtt = {segs:new Set(L.texts.keys()), texts:new Map(L.texts), at:now, item:null, follow:!!L.follow, afterCall:!!L.afterCall, heardAt:L.startedAt};   // รุ่น 3.4.3: จำท่อนเสียงที่ใช้ไปแล้ว
@@ -4762,7 +4883,9 @@ function gemListenCheck(){
   }
   let spokenEndWall = null;
   if (L.engine === 'dg' && L.lastWordEnd != null && dg.opened) spokenEndWall = dg.t0 + L.lastWordEnd * 1000;
-  const hi = {kind:nameOnly && !L.follow ? 'call' : 'host', text:gemClean(raw), t:now, spokenEndWall, follow:!!L.follow, afterCall:!!L.afterCall, heardAt:L.startedAt, voice:true};
+  const lost = !L.follow && !nameOnly && !gemHasWake(norm(raw));   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:38:52): ได้ยินชื่อบูมแล้ว แต่ประโยคจบมาโดยไม่มีชื่อ → ยังนับว่าพี่เรียกบูม
+  if (lost) { gem.hostUtt.follow = true; gem.hostUtt.afterCall = true; }
+  const hi = {kind:nameOnly && !L.follow ? 'call' : 'host', text:hostNameFix(gemClean(raw)), t:now, spokenEndWall, follow:!!L.follow || lost, afterCall:!!L.afterCall || lost, heardAt:L.startedAt, voice:true};
   gem.hostUtt.item = hi;
   gemEnqueue(hi);
   gemStatus();
@@ -6085,15 +6208,20 @@ function euOnMessage(data){
     // รุ่น 2.6: จำรหัสข้อความตลอดหน้า (ต่อสายใหม่กลางไลฟ์ไม่อ่านซ้ำ) · คนเดิมข้อความเดิม: ซ้ำถ้าห่างไม่เกิน 20 วินาที หรือมาช่วง 5 วินาทีแรกหลังต่อสายใหม่
     const tkey = c.uid + '|' + text.toLowerCase(), ikey = c.id ? String(c.id) : '';
     const recon = now - eu.connectedAt < 5000;
-    let skip = '';
+    let skip = '', ownTyped = '';
     const emo = !!text && !/[\p{L}\p{N}]/u.test(text);   // รุ่น 3.4.2 (พี่สั่ง 7 ธ.ค. 22:13): คอมเมนต์อีโมจิ บูมอ่านชื่ออีโมจิ
     if (!text) skip = 'ว่าง';
     else if (emo && c.uid && now - (eu.emo.get(c.uid) || -1e9) < 30000) skip = 'มีแต่อีโมจิ คนเดิมส่งซ้ำใน 30 วินาที';
-    else if (c.uid && c.uid === euUser()) skip = 'คอมเมนต์ของช่องเอง';
+    else if (c.uid && c.uid === euUser()) {
+      skip = 'คอมเมนต์ของช่องเอง';
+      const dup = (ikey && eu.seenIds.has(ikey)) || (eu.seen.has(tkey) && (now - eu.seen.get(tkey) < 20000 || recon));
+      if (!dup && !euOld(c.at, now, roomFrame)) { try { ownTyped = ownCmdText(text); } catch (e) { ownTyped = ''; } }   // รุ่น 3.5.2 (พี่สั่ง 9 ธ.ค. 15:30): ไม่อ่าน แต่คำสั่งต้องทำตาม
+    }
     else if ((ikey && eu.seenIds.has(ikey)) || (eu.seen.has(tkey) && (now - eu.seen.get(tkey) < 20000 || recon))) skip = 'ซ้ำ';
     else { const o = euOld(c.at, now, roomFrame); if (o) { skip = 'มาก่อนกดเริ่มทำงาน · ' + o; eu.old++; } }
     eu.seen.set(tkey, now);
     if (ikey) { eu.seenIds.add(ikey); if (eu.seenIds.size > 20000) eu.seenIds.delete(eu.seenIds.values().next().value); }
+    if (ownTyped) { log('sys', `⌨️ พี่พิมพ์คำสั่งจากช่องร้าน — บูมไม่อ่าน แต่ทำตามคำสั่ง: "${text.slice(0, 60)}"`); gemEnqueue({kind:'host', text:ownTyped, t:performance.now(), spokenEndWall:null, voice:true, typedOwn:true}); continue; }
     if (skip) { eu.skipped++; logOnce('euskip' + skip, 'skip', `ข้ามคอมเมนต์ (${skip}): ${c.name}: ${text.slice(0, 40)}`, 4000); continue; }
     if (emo && c.uid) { eu.emo.set(c.uid, now); if (eu.emo.size > 3000) eu.emo.delete(eu.emo.keys().next().value); }
     eu.count++;
@@ -6376,7 +6504,7 @@ function gameReveal(src, why){
   const g = game.ans;
   game.last = `เกมล่าสุด: เฉลย ${g.card}`;
   gameEnd(`${why} · สั่งด้วย${src}`);
-  gameSay(`[เกมทายชื่อกลิ่น · เฉลย]\nพี่เจ้าของร้านให้เฉลย ยังไม่มีใครตอบถูก\nคำตอบคือกลิ่น ${g.say}\nพูดสั้นๆ ร่าเริง 1–2 ประโยค: เฉลยว่าคำตอบคือกลิ่น ${g.say} แล้วขอบคุณทุกคนที่ร่วมทาย`, 'เฉลย', `เฉลยแล้วค่ะ คำตอบคือกลิ่น ⟦${g.card}⟧ ค่ะ ขอบคุณทุกคนที่ร่วมสนุกนะคะ`);
+  bkRevealShow(g.card);   // รุ่น 3.5.2 (พี่สั่ง 9 ธ.ค. 15:30): เฉลยเป็นข้อความบนจอ พี่อ่านเอง บูมไม่พูด
 }
 /* ---------- รุ่น 3.4.3 (เจ้าของขอ 8 ธ.ค. 12:47 ข้อ 3 · ข้อ 21 อนุมัติ 13:13): บูมใบ้จบ นับถอยหลัง 20 วินาที ----------
    ตัวเลขขึ้นกลางวงล้อบนจอบูม + เสียงนาฬิกา (ชุดเสียง นาทีสุดท้าย) วนจนครบเวลา · ครบแล้วเสียงปังสั้นๆ ตัวเลขหาย บูมไม่พูด (รอพี่สั่ง ใบ้ต่อ หรือ เฉลย)
@@ -6462,7 +6590,7 @@ function gameWin(c, text){
   const cue = ST.cues.find(x => x.id === 'clap');
   if (cue && audioReady) playCue(cue, {source:'click', phrase:'มีคนตอบเกมทายชื่อกลิ่นถูก'});
   log('sys', `🏆 พี่${nick} ตอบถูกเป็นคนแรก: "${text}" · คำตอบ ${g.card} (ทายมาทั้งหมด ${game.guesses} ครั้ง)`);
-  gameSay(`[เกมทายชื่อกลิ่น · มีคนตอบถูกแล้ว]\nคนตอบถูกคนแรก: พี่${said}\nคำตอบคือกลิ่น ${g.say}\nพูดสั้นๆ ร่าเริง 1–2 ประโยค: ยินดีกับพี่${said} ที่ตอบถูกเป็นคนแรก ได้รางวัลไปเลย แล้วเฉลยว่าคือกลิ่น ${g.say}\nห้ามบอกว่ารางวัลคืออะไร`, `พี่${said} ตอบถูก`, (() => { const nm = nvCall({name:nick, uid:c.uid}, null); return `เย้ ยินดีด้วยค่ะ ${nm.rude ? 'พี่' : nm.call} ตอบถูกเป็นคนแรก คำตอบคือกลิ่น ⟦${g.card}⟧ ค่ะ เก่งมากเลยค่ะ`; })());
+  log('sys', `📝 มีคนตอบถูก — การ์ดผู้ได้รับรางวัลขึ้นจอ (ชื่อ และคำตอบ ${g.card}) พี่อ่านเอง บูมไม่พูด`);   // รุ่น 3.5.2 (พี่สั่ง 9 ธ.ค. 15:31): เสียงท้ายเกมเสี่ยงโดนติ๊กต็อกจำกัด
 }
 // คำสั่งเสียงของเกม (เฉพาะประโยคสั้นๆ ที่เป็นคำสั่งล้วน · มีชื่อบูม ค่ะ ครับ นะ เลย ปนได้)
 const GAME_CMD = {
