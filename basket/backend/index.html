@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่นรูป ช่องที่สอง 1.3</title>
+<title>เครื่องเสียงบรูม รุ่นรูป ช่องที่สอง 1.4</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -439,7 +439,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่นรูป ช่องที่สอง 1.3 · 9 ธ.ค. 2569';
+const VERSION = 'รุ่นรูป ช่องที่สอง 1.4 · 10 ธ.ค. 2569';
 const LS_KEY = 'brume-basket-v1';   // ช่องที่สอง: เก็บการตั้งค่าแยกจากแบบเดิม (เว็บเดียวกันใช้ที่เก็บร่วมกัน)
 /* ---------- ช่องที่สอง รุ่น 1.0 (พี่สั่ง 8 ธ.ค. 2569 · ใช้กับช่องที่มีตะกร้า แยกจากแบบเดิม) ----------
    เปลี่ยนจากแบบเดิม 2 อย่าง ที่เหลือเหมือนเดิมทุกอย่าง
@@ -489,7 +489,7 @@ function bkNameBad(n){
   return BK_BAD.some(([why, rx]) => why !== 'ข้อมูลส่วนตัว' && why !== 'ช่องทางนอกติ๊กต็อก' && rx.test(s));
 }
 function bkNameFor(it){ return it && it.bk && it.bk.ugly ? '(ไม่อ่านชื่อ)' : (it && it.name) || 'ผู้ชม'; }
-function bkTextFor(it){ return it && it.bk && it.bk.brand ? bkBrandSub(it.text) : String(it && it.text || ''); }
+function bkTextFor(it){ return bkPriceCut(it && it.bk && it.bk.brand ? bkBrandSub(it.text) : String(it && it.text || '')); }   // รุ่น 3.5.3: เล่าเรื่องราคา ไม่ส่งตัวเลขให้อ่าน
 function bkUglyNote(it){ return it && it.bk && it.bk.ugly ? '\n(ชื่อนี้ห้ามอ่าน ให้เรียกแค่ว่า "พี่" แล้วต่อด้วย ถามว่า หรือ บอกว่า ทันที)' : ''; }
 function bkUgly(it){
   const n = String(it && it.name || ''), u = String(it && it.uid || '');
@@ -521,10 +521,18 @@ function bkPrep(it){   // คอมเมนต์: คัดก่อนอ่�
   if (b.ugly) log('sys', `🙈 ชื่อพี่${it.name || ''} ไม่อ่าน — บูมเรียกแค่ "พี่" แล้วอ่านคอมเมนต์ต่อ`);
   b.brand = bkHasBrand(it.text);
   if (b.brand) { log('sys', `🏷️ คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} มีชื่อแบรนด์อื่น — บูมพูดแทนว่า "กลิ่นที่พี่ถามมา" ไม่ขึ้นรูป (ข้อ 4 พี่ตอบเอง)`); return b; }
-  if (recHouseHit(it.text) || !gemCmtNeedsAnswer(it)) return b;
-  try { gemComposeBody(it, 'read'); } catch (e) { log('err', 'วางแผนรูปโน้ตกลิ่นไม่ได้: ' + e.message); return b; }
-  const cu = gemCustGet(it);
-  b.plan = bkPlanFrom(it, new Set(cu ? cu.recs : []), 'comment');
+  const pt = bkCmtPlanText(it), keep = it.text;   // รุ่น 3.5.3 (บันทึกไลฟ์คืน 9 ธ.ค.)
+  if (pt.skip) { log('sys', `📖 คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} ${pt.skip} — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (พี่ตอบเอง)`); return b; }
+  it.text = pt.text;
+  try {
+    if (recHouseHit(it.text) || !gemCmtNeedsAnswer(it)) return b;
+    gemComposeBody(it, 'read');
+    const cu = gemCustGet(it);
+    if (pt.uni) { it.recPools = ['u']; it.gBasis = {g:'u', how:'askU'}; it.recHintTxt = recHintLines(it.text, ['u'], cu ? cu.recs : [], 'พี่') || ''; }   // ขอกลิ่นยูนิเซ็กส์
+    b.plan = bkPlanFrom(it, new Set([...(cu ? cu.recs : []), ...pt.neg]), 'comment');
+    bkPlanStrict(it, b.plan, pt);
+  } catch (e) { log('err', 'วางแผนรูปโน้ตกลิ่นไม่ได้: ' + e.message); }
+  finally { it.text = keep; }
   return b;
 }
 function bkSlug(n){ const ci = nvCardInfo(n); return ci && ci.slug ? ci.slug : ''; }
@@ -679,7 +687,8 @@ function bkAfterRead(it){   // บูมอ่านคอมเมนต์จ�
   const set = bkMakeSet(it, it.bk.plan); if (!set) return;
   { let k = 0; while (k < gem.queue.length && gem.queue[k].kind === 'pics') k++; gem.queue.splice(k, 0, set); }   // รุ่น 3.5.2: รูปหลายชุดขึ้นตามลำดับที่อ่าน
   gemRenderQueue();
-  log('sys', `🖼️ อ่านคอมเมนต์จบ — ต่อด้วยรูปโน้ตกลิ่น ${set.cards.join(' · ')}${set.sum ? ' แล้วตัวอักษรสรุป' : ''} (บูมเงียบ)`);
+  log('sys', `🖼️ อ่านคอมเมนต์จบ — ต่อด้วยรูปโน้ตกลิ่น ${set.cards.join(' · ')}${set.sum ? ' แล้วตัวอักษรสรุป' : ''} (บูมเงียบ${picsOn() ? ' · รอรูปชุดก่อนหน้าจบ บูมอ่านคอมเมนต์ต่อได้เลย' : ''})`);
+  set.srcText = it.text; picsTick(performance.now());
 }
 function bkHostRun(item){   // พี่สั่ง บูมแนะนำกลิ่น… → ขึ้นรูปทันที บูมไม่พูด
   const t = String(item.text || '');
@@ -688,16 +697,17 @@ function bkHostRun(item){   // พี่สั่ง บูมแนะนำก
   item.bkCmd = true;
   try { gemHostHint(item); } catch (e) { log('err', 'อ่านคำสั่งพี่ไม่ได้: ' + e.message); }
   const cu = recHostCust(t);
-  const plan = bkPlanFrom(item, new Set(cu ? cu.recs : []), 'host');
+  const plan = bkPlanFrom(item, new Set([...(cu ? cu.recs : []), ...(item.negNames || [])]), 'host');
   const set = bkMakeSet(item, plan);
   if (!set) { log('err', `🖼️ หาได้ไม่ถึงกลิ่นที่จะขึ้นรูป: "${t}"`); return false; }
   item.outDone = true;
-  set.hostItem = item; try { set.sig = bkHostSig(item); } catch (e) { set.sig = ''; }   // รุ่น 3.5.2
+  set.hostItem = item; try { set.sig = bkHostSig(item); } catch (e) { set.sig = ''; }
+  set.srcText = item.heardText || t; bkHostNote(set);   // รุ่น 3.5.2
   log('sys', `🖼️ พี่สั่งแนะนำกลิ่น — ขึ้นรูปโน้ตกลิ่นทันที บูมไม่พูด: ${set.cards.join(' · ')}`);
   picsRun(set);
   return true;
 }
-function picsRun(item){
+function picsRunOld(item){
   const c = {item, kind:'pics', t0:item.t, sess:null, srcs:[], playHead:0, audioSec:0, said:'', firstAt:null, lastChunkAt:0, done:false, finished:false, lat:null, latSpoken:null, carry:null, tSend:0, bkT:[], bkStart:performance.now()};
   gem.cur = c; bk.sets++;
   gemShowHeard(item); $('gemSaid').textContent = '🖼️ ' + item.cards.join(' · ') + (item.sum ? ' → ตัวอักษรสรุป' : ''); gemStatus();
@@ -721,7 +731,7 @@ function picsRun(item){
   };
   next();
 }
-function picsKill(c){ for (const x of c.bkT || []) clearTimeout(x); c.bkT = []; liveEmit('picoff', {}); }
+function picsKillOld(c){ for (const x of c.bkT || []) clearTimeout(x); c.bkT = []; liveEmit('picoff', {}); }
 // ---------- เกม: คำใบ้เป็นตัวอักษร พี่อ่านเอง · อ่านจบ (หรือครบ 15 วินาที) → นับถอยหลัง 20 วินาที ----------
 function bkHintKey(s){ return String(s || '').replace(/[\s.,!?'"“”…\-:()\d]/g, '').toLowerCase(); }
 function bkBigrams(s){ const a = []; for (let i = 0; i + 1 < s.length; i++) a.push(s.slice(i, i + 2)); return a; }
@@ -2254,8 +2264,8 @@ const CMT_PERSONA_BASE = scentGate(`คุณคือ "น้องบรูม
 - [ผลเทียบโน้ต จากหลังบ้าน] [โอกาสที่หลังบ้านจับได้] [แนวกลิ่นที่หลังบ้านคัดให้] = รายชื่อกลิ่นที่หลังบ้านคำนวณให้ ทำตาม "บรรทัดที่หลังบ้านคัดมาให้" ในวิธีแนะนำกลิ่น
 
 [ชื่อกลิ่นรุ่นเก่าของณา — ห้ามพูด ห้ามอ่าน (รายการจากตัวกรองคำในติ๊กต็อกไลฟ์สตูดิโอของร้าน · รวมชื่อ อัคเปช อัคแปซ อาร์เปจ arpège arpage ที่ร้านเลิกใช้แล้ว)]
-อังกฤษ: scandal, 1985, acqua di, addict, addict 2, allure homme sport, allure homme sport extreme, apogee, aqva, be, ber sport, black, black code, blue jean, bombshell, bombshell night, boss, boy, boy c, bright cystal, brit, chance, cheap&chic, classicque, co e', coco, cool water, cool water for men, daylan blue, drakar noir, dune, energise, english pear, envy me, escape, eternity, eternity for men, fabulous, fairplay, fantasy, fer black, fierce, flower, for her, forever, forever&rever, gess, girl, green apple, guilty absolute, happy for men, her vip, hypnose, i love love, incanto shine, jadore, japan cherry bossom, jazz, lasvagas, lavender, le male, le parfum, london version s, love from new york for men, m you, madam intense, medditerranee, miami, midnight fantasy, miracle, miss cherrie, miyaki for men, nina, nook, numberfive, o2, omnia, one, only the blave, pea fiower, pink apple, pleasures, poison, pour home, prive vert malachite, purple omnia, raf, red apple, rose des vents, rush, rush 2, secret paris, sexy girl, signature scent, still, suede, sur le, tende, touch of pink, tre'sor in love, valentine
-ไทย: สแกนดัล, สแกนดอล, สแกนเดล, สแกนเดิล, กรีนแอปเปิ้ล, กิลตี้, คูลวอเตอร์, จาดอร์, ชานซ์, ชีพแอนด์ชิค, ดราก้าร์, ดีแลนบลู, ทัชออฟพิงค์, ทีซอ, นัมเบอร์ไฟว์, นีน่า, บริท, บลูยีน, บอมบ์เชลล์, บอมเชล, บอย, ปารีส, พอยซั่น, พิงค์แอปเปิ้ล, ฟลาวเวอร์, ฟอร์เอเวอร์, มาดาม, มิดไนท์แฟนตาซี, มิยากิ, มิยาเกะ, มิราเคิล, มิสเชอรี่, รัช, ราฟ, ลอนดอน, ลาสเวกัส, ลาเวนเดอร์, ลีลาวดี, วานิลลา, สตรอเบอร์รี่, สติล, สปอร์ต, อควา, อควาดิ, ออมเนีย, ออมเนี่ย, อัญชัน, อัลลัวร์, อิงลิชแพร์, อินแคนโต้, อีเทอร์นิตี้, อโพจี, ฮิปโนส, เกส, เกิร์ล, เชอร์รี่บลอสซั่ม, เซ็กซี่เกิร์ล, เทรซอร์, เบอร์สปอร์ต, เพลเชอร์, เฟอร์แบล็ค, เมดิเตอร์เรเนียน, เรดแอปเปิ้ล, เลอเมล, เลิฟฟรอมนิวยอร์ก, เอนวี่มี, เอนเนอร์ไจซ์, เอสเคป, แจ๊ส, แบล็ค, แบล็คโค้ด, แฟนตาซี, แฟบบูลัส, แฟร์เพลย์, แอดดิค, โคโค่, โบครีม, โบว์ครีม, โอนลี่เดอะเบรฟ, ไบรท์คริสตัล, ไมอามี่, ไวท์, ไอเลิฟเลิฟ
+อังกฤษ: scandal, 1985, acqua di, addict, addict 2, allure homme sport, allure homme sport extreme, apogee, aqva, be, ber sport, black, black code, blue jean, bombshell, bombshell night, boss, boy, boy c, bright cystal, brit, chance, cheap&chic, classicque, co e', coco, cool water, cool water for men, daylan blue, drakar noir, dune, energise, english pear, envy me, escape, eternity, eternity for men, fabulous, fairplay, fantasy, fer black, fierce, flower, for her, forever, forever&rever, gess, girl, green apple, guilty absolute, happy for men, her vip, hypnose, i love love, incanto shine, jadore, japan cherry bossom, jazz, lasvagas, lavender, le male, le parfum, london version s, love from new york for men, m you, madam intense, medditerranee, miami, midnight fantasy, miracle, miss cherrie, miyaki for men, nina, nook, numberfive, o2, omnia, one, only the blave, pea fiower, pink apple, pleasures, poison, pour home, prive vert malachite, purple omnia, raf, red apple, rose des vents, rush, rush 2, secret paris, sexy girl, signature scent, still, suede, sur le, tende, touch of pink, tre'sor in love, valentine, poeme
+ไทย: สแกนดัล, สแกนดอล, สแกนเดล, สแกนเดิล, กรีนแอปเปิ้ล, กิลตี้, คูลวอเตอร์, จาดอร์, ชานซ์, ชีพแอนด์ชิค, ดราก้าร์, ดีแลนบลู, ทัชออฟพิงค์, ทีซอ, นัมเบอร์ไฟว์, นีน่า, บริท, บลูยีน, บอมบ์เชลล์, บอมเชล, บอย, ปารีส, พอยซั่น, พิงค์แอปเปิ้ล, ฟลาวเวอร์, ฟอร์เอเวอร์, มาดาม, มิดไนท์แฟนตาซี, มิยากิ, มิยาเกะ, มิราเคิล, มิสเชอรี่, รัช, ราฟ, ลอนดอน, ลาสเวกัส, ลาเวนเดอร์, ลีลาวดี, วานิลลา, สตรอเบอร์รี่, สติล, สปอร์ต, อควา, อควาดิ, ออมเนีย, ออมเนี่ย, อัญชัน, อัลลัวร์, อิงลิชแพร์, อินแคนโต้, อีเทอร์นิตี้, อโพจี, ฮิปโนส, เกส, เกิร์ล, เชอร์รี่บลอสซั่ม, เซ็กซี่เกิร์ล, เทรซอร์, เบอร์สปอร์ต, เพลเชอร์, เฟอร์แบล็ค, เมดิเตอร์เรเนียน, เรดแอปเปิ้ล, เลอเมล, เลิฟฟรอมนิวยอร์ก, เอนวี่มี, เอนเนอร์ไจซ์, เอสเคป, แจ๊ส, แบล็ค, แบล็คโค้ด, แฟนตาซี, แฟบบูลัส, แฟร์เพลย์, แอดดิค, โคโค่, โบครีม, โบว์ครีม, โอนลี่เดอะเบรฟ, ไบรท์คริสตัล, ไมอามี่, ไวท์, ไอเลิฟเลิฟ, แฮปปี้แมน, โพเอ็ม
 - บางคำเป็นคำทั่วไปหรือชื่อโน้ต (เช่น วานิลลา ลาเวนเดอร์ สตรอเบอร์รี่ อัญชัน ลีลาวดี แบล็ค ไวท์ เกิร์ล บอย สปอร์ต ฟลาวเวอร์ ปารีส ลอนดอน มาดาม สติล be one black boy girl flower still lavender) ถ้าผู้ชมใช้บอกแนวกลิ่นที่อยากได้ (เช่น "อยากได้กลิ่นวานิลลา" "มีกลิ่นลาเวนเดอร์ไหม") ไม่นับเป็นกลิ่นรุ่นเก่า ให้ถือเป็นแบบ ก
 - ชื่อที่ตรงหรือคล้ายกลิ่นปัจจุบันใน 52 กลิ่น (เช่น บลู แพร เอ็กเทรม เฮฟเวนบอน เกิร์ล วนิลา วีไอพี) คือกลิ่นปัจจุบัน · นับเป็นกลิ่นรุ่นเก่าเมื่อถามหาชื่อนั้นเป็นสินค้า เช่น "มีคูลวอเตอร์ไหม" "ดีแลนบลูยังมีไหม" "อิงลิชแพร์หมดยัง" รวมสะกดผิดหรือคล้ายๆ`);
 let CMT_PERSONA = CMT_PERSONA_BASE;   // รุ่น 2.8.2: ใส่คำอ่านชื่อกลิ่นที่เจ้าของแก้ (scentSayApply)
@@ -2289,8 +2299,8 @@ const READ_PERSONA_BASE = scentGate(`คุณคือ "น้องบรู�
 ข้อความที่จะได้รับ: [อ่านคอมเมนต์] ชื่อ: ... ข้อความ: ...
 
 [ชื่อกลิ่นรุ่นเก่าของณา — ห้ามพูด ห้ามอ่าน (รายการจากตัวกรองคำในติ๊กต็อกไลฟ์สตูดิโอของร้าน · รวมชื่อ อัคเปช อัคแปซ อาร์เปจ arpège arpage ที่ร้านเลิกใช้แล้ว)]
-อังกฤษ: scandal, 1985, acqua di, addict, addict 2, allure homme sport, allure homme sport extreme, apogee, aqva, be, ber sport, black, black code, blue jean, bombshell, bombshell night, boss, boy, boy c, bright cystal, brit, chance, cheap&chic, classicque, co e', coco, cool water, cool water for men, daylan blue, drakar noir, dune, energise, english pear, envy me, escape, eternity, eternity for men, fabulous, fairplay, fantasy, fer black, fierce, flower, for her, forever, forever&rever, gess, girl, green apple, guilty absolute, happy for men, her vip, hypnose, i love love, incanto shine, jadore, japan cherry bossom, jazz, lasvagas, lavender, le male, le parfum, london version s, love from new york for men, m you, madam intense, medditerranee, miami, midnight fantasy, miracle, miss cherrie, miyaki for men, nina, nook, numberfive, o2, omnia, one, only the blave, pea fiower, pink apple, pleasures, poison, pour home, prive vert malachite, purple omnia, raf, red apple, rose des vents, rush, rush 2, secret paris, sexy girl, signature scent, still, suede, sur le, tende, touch of pink, tre'sor in love, valentine
-ไทย: สแกนดัล, สแกนดอล, สแกนเดล, สแกนเดิล, กรีนแอปเปิ้ล, กิลตี้, คูลวอเตอร์, จาดอร์, ชานซ์, ชีพแอนด์ชิค, ดราก้าร์, ดีแลนบลู, ทัชออฟพิงค์, ทีซอ, นัมเบอร์ไฟว์, นีน่า, บริท, บลูยีน, บอมบ์เชลล์, บอมเชล, บอย, ปารีส, พอยซั่น, พิงค์แอปเปิ้ล, ฟลาวเวอร์, ฟอร์เอเวอร์, มาดาม, มิดไนท์แฟนตาซี, มิยากิ, มิยาเกะ, มิราเคิล, มิสเชอรี่, รัช, ราฟ, ลอนดอน, ลาสเวกัส, ลาเวนเดอร์, ลีลาวดี, วานิลลา, สตรอเบอร์รี่, สติล, สปอร์ต, อควา, อควาดิ, ออมเนีย, ออมเนี่ย, อัญชัน, อัลลัวร์, อิงลิชแพร์, อินแคนโต้, อีเทอร์นิตี้, อโพจี, ฮิปโนส, เกส, เกิร์ล, เชอร์รี่บลอสซั่ม, เซ็กซี่เกิร์ล, เทรซอร์, เบอร์สปอร์ต, เพลเชอร์, เฟอร์แบล็ค, เมดิเตอร์เรเนียน, เรดแอปเปิ้ล, เลอเมล, เลิฟฟรอมนิวยอร์ก, เอนวี่มี, เอนเนอร์ไจซ์, เอสเคป, แจ๊ส, แบล็ค, แบล็คโค้ด, แฟนตาซี, แฟบบูลัส, แฟร์เพลย์, แอดดิค, โคโค่, โบครีม, โบว์ครีม, โอนลี่เดอะเบรฟ, ไบรท์คริสตัล, ไมอามี่, ไวท์, ไอเลิฟเลิฟ
+อังกฤษ: scandal, 1985, acqua di, addict, addict 2, allure homme sport, allure homme sport extreme, apogee, aqva, be, ber sport, black, black code, blue jean, bombshell, bombshell night, boss, boy, boy c, bright cystal, brit, chance, cheap&chic, classicque, co e', coco, cool water, cool water for men, daylan blue, drakar noir, dune, energise, english pear, envy me, escape, eternity, eternity for men, fabulous, fairplay, fantasy, fer black, fierce, flower, for her, forever, forever&rever, gess, girl, green apple, guilty absolute, happy for men, her vip, hypnose, i love love, incanto shine, jadore, japan cherry bossom, jazz, lasvagas, lavender, le male, le parfum, london version s, love from new york for men, m you, madam intense, medditerranee, miami, midnight fantasy, miracle, miss cherrie, miyaki for men, nina, nook, numberfive, o2, omnia, one, only the blave, pea fiower, pink apple, pleasures, poison, pour home, prive vert malachite, purple omnia, raf, red apple, rose des vents, rush, rush 2, secret paris, sexy girl, signature scent, still, suede, sur le, tende, touch of pink, tre'sor in love, valentine, poeme
+ไทย: สแกนดัล, สแกนดอล, สแกนเดล, สแกนเดิล, กรีนแอปเปิ้ล, กิลตี้, คูลวอเตอร์, จาดอร์, ชานซ์, ชีพแอนด์ชิค, ดราก้าร์, ดีแลนบลู, ทัชออฟพิงค์, ทีซอ, นัมเบอร์ไฟว์, นีน่า, บริท, บลูยีน, บอมบ์เชลล์, บอมเชล, บอย, ปารีส, พอยซั่น, พิงค์แอปเปิ้ล, ฟลาวเวอร์, ฟอร์เอเวอร์, มาดาม, มิดไนท์แฟนตาซี, มิยากิ, มิยาเกะ, มิราเคิล, มิสเชอรี่, รัช, ราฟ, ลอนดอน, ลาสเวกัส, ลาเวนเดอร์, ลีลาวดี, วานิลลา, สตรอเบอร์รี่, สติล, สปอร์ต, อควา, อควาดิ, ออมเนีย, ออมเนี่ย, อัญชัน, อัลลัวร์, อิงลิชแพร์, อินแคนโต้, อีเทอร์นิตี้, อโพจี, ฮิปโนส, เกส, เกิร์ล, เชอร์รี่บลอสซั่ม, เซ็กซี่เกิร์ล, เทรซอร์, เบอร์สปอร์ต, เพลเชอร์, เฟอร์แบล็ค, เมดิเตอร์เรเนียน, เรดแอปเปิ้ล, เลอเมล, เลิฟฟรอมนิวยอร์ก, เอนวี่มี, เอนเนอร์ไจซ์, เอสเคป, แจ๊ส, แบล็ค, แบล็คโค้ด, แฟนตาซี, แฟบบูลัส, แฟร์เพลย์, แอดดิค, โคโค่, โบครีม, โบว์ครีม, โอนลี่เดอะเบรฟ, ไบรท์คริสตัล, ไมอามี่, ไวท์, ไอเลิฟเลิฟ, แฮปปี้แมน, โพเอ็ม
 - บางคำเป็นคำทั่วไปหรือชื่อโน้ต (เช่น วานิลลา ลาเวนเดอร์ สตรอเบอร์รี่ อัญชัน ลีลาวดี แบล็ค ไวท์ เกิร์ล บอย สปอร์ต ฟลาวเวอร์ ปารีส ลอนดอน มาดาม สติล be one black boy girl flower still lavender) ถ้าผู้ชมใช้บอกแนวกลิ่นที่อยากได้ (เช่น "อยากได้กลิ่นวานิลลา" "มีกลิ่นลาเวนเดอร์ไหม") ไม่นับเป็นกลิ่นรุ่นเก่า อ่านได้ตามปกติ
 - ชื่อที่ตรงหรือคล้ายกลิ่นปัจจุบันใน 52 กลิ่น (เช่น บลู แพร เอ็กเทรม เฮฟเวนบอน เกิร์ล วนิลา วีไอพี) คือกลิ่นปัจจุบัน · นับเป็นกลิ่นรุ่นเก่าเมื่อถามหาชื่อนั้นเป็นสินค้า เช่น "มีคูลวอเตอร์ไหม" "ดีแลนบลูยังมีไหม" "อิงลิชแพร์หมดยัง" รวมสะกดผิดหรือคล้ายๆ`);
 let READ_PERSONA = READ_PERSONA_BASE;   // รุ่น 2.8.2: ใส่คำอ่านชื่อกลิ่นที่เจ้าของแก้ (scentSayApply)
@@ -2500,7 +2510,7 @@ function gemOnContent(s, sc){
   const parts = sc.modelTurn && sc.modelTurn.parts;
   if (parts) for (const p of parts) { const d = p.inlineData; if (d && d.data && /audio/i.test(d.mimeType || 'audio/pcm')) gemPlayChunk(c, d.data, d.mimeType); }
   if (sc.outputTranscription && sc.outputTranscription.text) {
-    c.said += sc.outputTranscription.text; if (c === gem.cur) { $('gemSaid').textContent = gemClean(c.said); screenPointScents(c); }
+    c.said += sc.outputTranscription.text; bkLeakCheck(c); if (c === gem.cur) { $('gemSaid').textContent = gemClean(c.said); screenPointScents(c); }
     (c.saidMarks || (c.saidMarks = [])).push({pos:c.contentLen || 0, text:sc.outputTranscription.text});   // รุ่น 2.6: ข้อความนี้อยู่ราวตำแหน่งไหนของเสียง (ใช้แยกเสียงบรูมย้อนเข้าไมค์)
   }
   if (sc.turnComplete) gemTurnDone(c);
@@ -2984,7 +2994,7 @@ function gemVoiceCmd(t){
   const raw = String(t.text || '').replace(/[\s.,!?'"“”…\-]/g, '');
   if (!raw) return false;
   const low = raw.toLowerCase(), now = performance.now();
-  const busy = !!(gem.cur || gem.speaking || gem.stash || gameCd.on);
+  const busy = !!(gem.cur || gem.speaking || gem.stash || gameCd.on || picsOn());   // รุ่น 3.5.3: รูปอยู่บนจอ = บูมยังทำงานอยู่ (รับคำว่า บูมต่อ ที่ไมค์ถอดเพี้ยนได้เหมือนเดิม)
   let hit = GO_TAIL_RX.test(low) ? 'tail' : '';
   if (!hit && fin && busy && GO_ODD_RX.test(low)) hit = 'odd';
   if (!hit && busy && GO_ANY_RX.test(low)) hit = 'any';   // เสียงบูมจากลำโพงปนเข้าไมค์ในประโยคเดียวกับคำสั่ง
@@ -3005,8 +3015,9 @@ function gemVoiceCmd(t){
   gemStopSet(`พี่สั่ง "${raw.length > 24 ? '…' + raw.slice(-20) : raw}"`);
   return true;
 }
-function gemSetPart(x){ return x.kind === 'pics' || x.kind === 'narr' || x.kind === 'why' || x.kind === 'gsay' || x.kind === 'game' || x.kind === 'intro' || (x.kind === 'host' && x.owner && x.cmd !== 'scent'); }   // รุ่น 3.5.2: บูมต่อ ไม่ทิ้งคำสั่งแนะนำกลิ่นของพี่ที่รอคิว
+function gemSetPart(x){ return x.kind === 'narr' || x.kind === 'why' || x.kind === 'gsay' || x.kind === 'game' || x.kind === 'intro' || (x.kind === 'host' && x.owner && x.cmd !== 'scent'); }   // รุ่น 3.5.2: บูมต่อ ไม่ทิ้งคำสั่งแนะนำกลิ่นของพี่ที่รอคิว
 function gemStopSet(why){
+  if (picsOn()) { bkStopPics(why); return; }   // รุ่น 3.5.3: รูปอยู่บนจอ → ลงเฉพาะรูปชุดนี้ · คอมเมนต์ที่บูมอ่านอยู่และรูปของคนถัดไปไม่ถูกทิ้ง
   const c0 = gem.cur;
   gem.hold = false; gem.holdItem = null;
   if (c0) { c0.hold = false; c0.skipWait = null; }
@@ -3137,25 +3148,31 @@ const HC_OPEN_TAIL = '(?:ช่วย|ลอง)?(?:แนะ(?:นำ|น)?|ข
 const HC_OPEN_RX = new RegExp('(?<![เแโใไ])(?:น้อง|คุณ)?(?:' + CMD_WAKE_SRC + '|บม)' + HC_OPEN_TAIL), HC_OPEN_F = new RegExp('^' + HC_OPEN_TAIL);
 function hostCmdNorm(text){ return sttFix(String(text || '')).replace(/[\s.,!?'"“”…\-]/g, '').toLowerCase(); }
 function gameCmdHead(rest){   // "บูมเริ่มเกมทายกลิ่นกันเลยค่ะทุกคน" — ขึ้นต้นด้วยคำสั่งเกม แล้วพูดต่อ
-  if (/^(?:มา)?(?:เริ่มเกม|เล่นเกม)(?:ส์|ซ์|ส)?(?=$|ทาย|กัน|ได้|เลย|ใหม่|แรก|ทุก|ด้วย|หน่อย|ก่อน|ตอนนี้|เดี๋ยวนี้|นะ|น่ะ|ค่ะ|คะ|ค่า|ครับ|คับ|จ้า|จ้ะ|ๆ|[^\u0E00-\u0E7F])/.test(rest)) return 'start';   // รุ่น 3.4.4: กัน "บูมเล่นเกมเก่ง" 
+  if (/^(?:มา)?(?:เริ่มเกม|เล่นเกม)(?:ส์|ซ์|ส)?(?=$|ทาย|ใบ้|ไบ้|ใ|คำใบ้|ชื่อกลิ่น|กัน|ได้|เลย|ใหม่|แรก|ทุก|ด้วย|หน่อย|ก่อน|ตอนนี้|เดี๋ยวนี้|นะ|น่ะ|ค่ะ|คะ|ค่า|ครับ|คับ|จ้า|จ้ะ|ๆ|[^\u0E00-\u0E7F])/.test(rest)) return 'start';   // รุ่น 3.4.4: กัน "บูมเล่นเกมเก่ง" 
   if (/^(?:ขอ)?(?:คำ)?(?:ใบ้|ไบ้)(?:ต่อ|อีก|เพิ่ม|ต่อไป|ถัดไป|ให้)|^ขอคำใบ้/.test(rest)) return 'hint';
   if (/^เฉลย/.test(rest)) return 'reveal';
   if (/^(?:จบ|หยุด|เลิก|ปิด)เกม/.test(rest)) return 'end';
   return '';
 }
-function hostCmdOf(text, follow){   // คำสั่งในประโยคของพี่: intro · scent · stop · game · '' (ไม่ใช่คำสั่ง บูมเงียบ)
+function hostCmdOf(text, follow, lost){   // คำสั่งในประโยคของพี่: intro · scent · stop · game · readcmt · again · pin · '' (ไม่ใช่คำสั่ง บูมเงียบ)
   const k = hostCmdNorm(text);
   if (!k) return {cmd:''};
+  { const mB = HC_BLUE_RX.exec(k); if (mB) return {cmd:'scent', at:mB.index, after:'กลิ่นบลู', verb:'ขอ', fixed:'บูมขอกลิ่นบลู'}; }   // รุ่น 3.5.3: ไมค์ได้ยิน บลู เป็น บูม
   const tries = [];
-  if (follow) tries.push({pre:'', rest:k.replace(HC_FILL, '')});   // เรียกชื่อไปก่อนแล้ว พี่พูดต่อโดยไม่เรียกชื่อซ้ำ
+  if (follow) tries.push({pre:'', rest:k.replace(HC_FILL, ''), at:k.length - k.replace(HC_FILL, '').length});   // เรียกชื่อไปก่อนแล้ว พี่พูดต่อโดยไม่เรียกชื่อซ้ำ
   HC_NAME_RX.lastIndex = 0;
-  for (let m; (m = HC_NAME_RX.exec(k));) tries.push({pre:k.slice(0, m.index), rest:k.slice(m.index + m[0].length).replace(/^(?:ค่ะ|คะ|ครับ|คับ|นะ|จ้ะ|จ้า)+/, '')});
+  for (let m; (m = HC_NAME_RX.exec(k));) tries.push({pre:k.slice(0, m.index), rest:k.slice(m.index + m[0].length).replace(/^(?:ค่ะ|คะ|ครับ|คับ|นะ|จ้ะ|จ้า)+/, ''), at:m.index});
+  if (lost) for (const m of k.matchAll(HC_LOST_RX)) { const rest = k.slice(m.index); if (hostLostOk(rest)) tries.push({pre:k.slice(0, m.index), rest, at:m.index}); }   // รุ่น 3.5.3: ชื่อบูมหายไปจากประโยค (21:23:55)
   let why = tries.length ? 'ไม่ใช่คำสั่ง' : 'ไม่มีชื่อบูม';
-  for (const {pre, rest} of tries) {
+  let best = null;   // รุ่น 3.5.3: ใช้คำสั่งหลังชื่อบูมครั้งสุดท้าย
+  for (const {pre, rest, at} of tries) {
     if (!rest) continue;
     const g = gameCmdOf(rest) || gameCmdHead(rest);
-    if (g) { if (g === 'start' || game.on) return {cmd:'game', game:g}; why = 'คำสั่งเกม แต่ยังไม่มีเกม'; continue; }
-    if (GO_HEAD_RX.test(rest)) return {cmd:'stop'};
+    if (g) { if (g === 'start' || game.on) { best = {cmd:'game', game:g, at}; continue; } why = 'คำสั่งเกม แต่ยังไม่มีเกม'; continue; }
+    if (GO_HEAD_RX.test(rest)) { best = {cmd:'stop', at}; continue; }
+    if (HC_READ_RX.test(rest)) { best = {cmd:'readcmt', at}; continue; }
+    if (HC_AGAIN_RX.test(rest)) { best = {cmd:'again', at}; continue; }
+    if (HC_PIN_RX.test(rest)) { best = {cmd:'pin', at}; continue; }
     const r = /^(?:ช่วย|ลอง)?แนะน(?:ำ)?/.exec(rest) || hostAltVerb(rest);   // รุ่น 3.5.2: ขอ ขอดู ขึ้น เปิด + กลิ่น   // แนะน = ตัวถอดเสียงตัดพยางค์ท้าย (บันทึก 10:41 "บูมแนะน")
     if (!r) continue;
     if (/(?:ที่|ว่า|สั่งให้)$/.test(pre) || /ไม่(?:ได้|ต้อง)?(?:สั่ง)?(?:ให้)?$/.test(pre)) { why = 'พูดถึงบูม ไม่ได้สั่ง'; continue; }   // กลิ่นที่บูมแนะนำ · ว่าบูมแนะนำถูก · ยังไม่ได้สั่งให้บูมแนะนำ
@@ -3163,10 +3180,11 @@ function hostCmdOf(text, follow){   // คำสั่งในประโย�
     if (/^(?:ไป)?แล้ว|^เมื่อ(?:กี้|ตะกี้)|^มาแล้ว/.test(after)) { why = 'เล่าว่าบูมแนะนำไปแล้ว'; continue; }
     if (/^(?:ถูก|แม่น|เก่ง|ผิด|ไม่ตรง|ไม่ถูก|ไม่แม่น|ตรงมาก|ตรงใจ|ได้(?:ดี|แม่น|ถูก|เก่ง)|ดี(?:มาก|นะ|จัง|เลย))/.test(after)) { why = 'ชมหรือติบูม ไม่ได้สั่ง'; continue; }
     if (/^(?:ต่อ|เพื่อน|ให้เพื่อน|คนอื่น|บอกต่อ)/.test(after)) { why = 'แนะนำต่อให้คนอื่น'; continue; }
-    if (/^ตัว/.test(after)) return {cmd:'intro'};
-    return {cmd:'scent'};
+    if (/^(?:ใคร|อะไร|ทำไม|ยังไง|เหรอ|หรอ)/.test(after) || /(?:เหรอ|หรอ|เนี่ยนะ|หรือเปล่า|รึเปล่า|หรือป่าว|รึป่าว)(?:ค่ะ|คะ|ครับ|คับ|นะ|เนี่ย|อ่ะ)*$/.test(after)) { why = 'ถามถึงบูม ไม่ได้สั่ง'; continue; }   // รุ่น 3.5.3 (22:00:06 บูมแนะนำใครเนี่ย)
+    if (/^ตัว/.test(after)) { best = {cmd:'intro', at}; continue; }
+    best = {cmd:'scent', at, after, verb:r[0]};
   }
-  return {cmd:'', why};
+  return best || {cmd:'', why};
 }
 function hostCmdOpen(raw, follow){ const k = hostCmdNorm(raw); return HC_OPEN_RX.test(k) || (!!follow && HC_OPEN_F.test(k.replace(HC_FILL, ''))); }   // คำสั่งที่พี่ยังพูดไม่จบ เช่น "บูมแนะนำ" "บูมแนะนำกลิ่นที่มี"
 function hostLev(a, b){ const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({length:n + 1}, (_, j) => j); for (let i = 1; i <= m; i++) { const q = [i]; for (let j = 1; j <= n; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } return p[n]; }
@@ -3182,16 +3200,28 @@ function gemHostState(it){
   return it.outDone ? 'out' : 'failed';
 }
 function gemHostGate(item){   // true = ไปทางเดิม (แนะนำกลิ่น หรือ แนะนำตัว) · false = จัดการแล้ว (เงียบ หยุด เกม ซ้ำ)
-  const d = hostCmdOf(item.text, item.follow);
+  let d = hostCmdOf(item.text, item.follow, item.lost);
+  if (!d.cmd && bkAskOn()) { const nm = bkAskAnswer(item.text); if (nm) { d = {cmd:'scent', at:0, after:'กลิ่น' + nm, verb:'แนะนำ', fixed:'บูมแนะนำกลิ่น ' + nm}; log('sys', `👂 พี่บอกชื่อกลิ่นใหม่หลังข้อความถาม: ${nm}`); } }   // รุ่น 3.5.3
+  if (!d.cmd && item.follow && bkAskOn()) { gem.followCall = true; gem.followUntil = bk.ask.at + 9000; }   // ยังไม่ใช่ชื่อกลิ่น → ยังรอฟังต่อจนครบ 9 วินาที
   item.cmd = d.cmd || '';
+  if (!d.cmd && item.voice) { const k9 = hostCmdNorm(item.text), m9 = [...k9.matchAll(HC_NAME_RX)].pop(), r9 = m9 ? k9.slice(m9.index + m9[0].length) : ''; if (r9 && r9.length <= 24 && /^(?:ช่วย|ลอง)?(?:อ่าน|ข้าม|หยุด|ขึ้น|เปิด|ปิด|ขอ|แนะน|เล่น|เริ่ม|ใบ้|เฉลย|ลง|เอา|โชว์|ดู|ต่อ|พัก|เงียบ)/.test(r9)) bkFlag('notcmd', `พี่เรียกบูมแล้วพูดสั้นๆ แต่เครื่องไม่นับเป็นคำสั่ง: "${item.text.slice(0, 80)}"`); }
   if (!d.cmd) { log('skip', `🤫 พี่พูดถึงบูม แต่ไม่ใช่คำสั่ง — บูมเงียบ (ข้อ 15 · ${d.why || 'ไม่ใช่คำสั่ง'}): "${item.text}"`); gemStatus(); return false; }
   if (d.cmd === 'stop') { if (!(gem.lastCmd && item.t - gem.lastCmd.t < 4000)) { gem.lastCmd = {kind:'go', t:item.t, seg:null, n:1}; gemStopSet('พี่สั่ง "บูมต่อ"'); } return false; }
   if (d.cmd === 'game') { gameDo(d.game, 'เสียง'); return false; }
   if (d.cmd === 'intro') { log('skip', `🤫 ช่องที่สองเลิกใช้ บูมแนะนำตัว (พี่แนะนำเอง) — บูมเงียบ: "${item.text}"`); gemStatus(); return false; }
+  if (d.cmd === 'readcmt') { bkReadCmd(); return false; }   // รุ่น 3.5.3
+  if (d.cmd === 'again') { bkAgain(); return false; }
+  if (d.cmd === 'pin') { bkPinEnsure(item.heardText || item.text); log('sys', '📌 พี่ขอเสริม — บูมเงียบ เครื่องปักหมุดไว้ในบันทึกแล้ว'); return false; }
+  { const p = hostScentPrep(item.text, d);   // รุ่น 3.5.3: ท่อนคำสั่งหลังชื่อบูมครั้งสุดท้าย · ไม่ใช่ X · เล่าต่อไม่ใช่คำสั่ง · ฟังชื่อไม่ออกไม่สุ่ม
+    if (p.kind === 'narr') { item.cmd = ''; log('skip', `🤫 พี่พูดต่อเป็นเรื่องเล่า ไม่ได้สั่งกลิ่น — บูมเงียบ รูปบนจอไม่เปลี่ยน: "${item.text}"`); gemStatus(); return false; }
+    item.heardText = item.text;
+    if (p.text !== item.text) log('sys', `✂️ ใช้เฉพาะท่อนคำสั่ง: "${p.text}"${p.neg && p.neg.length ? ' · ไม่เอา ' + p.neg.join(' · ') : ''}${p.via ? ' · ' + p.via : ''}`);
+    item.text = p.text; item.negNames = p.neg || [];
+    if (p.kind === 'unknown') { bkAskShow(item, p.heard); return false; } }
   const hl = gem.hostLast, st = hl ? gemHostState(hl.item) : '';
-  { const pc = gem.cur;   // ช่องที่สอง: ขึ้นรูปไปไม่ถึง 4 วินาที ไมค์ส่งคำสั่งเต็มมา → ขึ้นรูปใหม่ตามประโยคเต็ม
+  { const pc = bk.cur;   // ช่องที่สอง: ขึ้นรูปไปไม่ถึง 4 วินาที ไมค์ส่งคำสั่งเต็มมา → ขึ้นรูปใหม่ตามประโยคเต็ม
     if (d.cmd === 'scent' && pc && pc.kind === 'pics' && pc.item.from === 'host' && !pc.finished && performance.now() - pc.bkStart < 4000 && hl && hostSame(hl.text, item.text) && !hostNear(hl.text, item.text)) {
-      gemStop('ไมค์ส่งคำสั่งเต็มมา', true); gem.hostLast = {cmd:d.cmd, item, text:item.text, at:item.t};
+      picsEnd(pc, 'ไมค์ส่งคำสั่งเต็มมา', true, true); gem.hostLast = {cmd:d.cmd, item, text:item.text, at:item.t};
       log('sys', `🔁 ไมค์ส่งคำสั่งเต็มมาหลังเริ่มขึ้นรูป — ขึ้นรูปใหม่ตามประโยคเต็ม: "${item.text}"`); return true;
     } }
   if (hl && hl.cmd === d.cmd && item.t - hl.at < 8000) {   // คำสั่งเดียว ทำครั้งเดียว (ข้อ 7 · พี่สั่ง 11:51 ข้อ 2)
@@ -3218,17 +3248,18 @@ function gemHostRetext(it, text){   // คำสั่งเดิม ข้อ�
     gemRun(n);
     return true;
   }
-  if (c && c.kind === 'pics' && !c.finished && c.item && c.item.hostItem === it && performance.now() - c.bkStart < BK_REPLAN_MS()) {   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 13:46 14:27 14:39 14:44): รูปขึ้นไปแล้ว พี่พูดต่อจากคำสั่งเดิม
+  const pc = bk.cur;
+  if (pc && !pc.finished && !pc.item.ask && pc.item.hostItem === it && performance.now() - pc.bkStart < BK_REPLAN_MS()) {   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 13:46 14:27 14:39 14:44): รูปขึ้นไปแล้ว พี่พูดต่อจากคำสั่งเดิม
     const n = Object.assign({}, it, {text, t:performance.now(), amended:(it.amended || 0) + 1, outDone:false, bkCmd:false, recHintTxt:'', recPools:null, askCards:null, askQ:'', likedCard:'', gBasis:null});
     let sig = '';
     try { sig = bkHostSig(n); } catch (e) {}
-    if (sig && sig === c.item.sig) { it.text = text; return true; }   // ท่อนที่เพิ่มมาไม่เปลี่ยนผล (เช่น หน่อยครับ) → รูปชุดเดิมเดินต่อ
-    c.dropped = true;
-    gemStop('พี่พูดต่อจากคำสั่งเดิม', true);
+    if (sig && sig === pc.item.sig) { it.text = text; return true; }   // ท่อนที่เพิ่มมาไม่เปลี่ยนผล (เช่น หน่อยครับ) → รูปชุดเดิมเดินต่อ
+    picsEnd(pc, 'พี่พูดต่อจากคำสั่งเดิม', true, true);
+    bkFlag('replan', `รูปขึ้นไปแล้ว พี่พูดต่อ เครื่องเลยเปลี่ยนรูป: "${text.slice(0, 80)}"`);
     if (gem.hostLast && gem.hostLast.item === it) Object.assign(gem.hostLast, {item:n, text});
     if (gem.hostUtt && gem.hostUtt.item === it) gem.hostUtt.item = n;
     log('sys', `🔁 พี่พูดต่อจากคำสั่งเดิม — ขึ้นรูปใหม่ตามประโยคเต็ม: "${text}"`);
-    gemRun(n);
+    if (!bkHostRun(n)) log('skip', `ยังหากลิ่นจากประโยคเต็มไม่ได้: "${text}"`);
     return true;
   }
   log('skip', `บูมเริ่มทำคำสั่งนี้ไปแล้ว ไม่ทำซ้ำ: "${text}"`);
@@ -3239,8 +3270,10 @@ function gemHostAmend(t){   // ตัวถอดเสียงส่งท่�
   if (H.texts.get(t.segId) === t.text) return;
   H.texts.set(t.segId, t.text); H.at = performance.now();
   const text = hostNameFix(gemClean([...H.texts.values()].join(' ')));
-  const it = H.item, d = hostCmdOf(text, H.follow);
+  const it = H.item, d = hostCmdOf(text, H.follow, H.lost);
   if (!d.cmd) return;
+  let ptext = text;   // รุ่น 3.5.3: ท่อนที่มาเพิ่มเป็นเรื่องเล่าหรือยังฟังชื่อไม่ออก → ไม่แตะรูปบนจอ
+  if (d.cmd === 'scent' && it && it.cmd === 'scent') { const p = hostScentPrep(text, d); if (p.kind === 'narr' || p.kind === 'unknown') return; ptext = p.text; if (it.askShown) { bkAskResolve(it, ptext); return; } }
   if (!it || !it.cmd) {   // ท่อนแรกยังไม่ใช่คำสั่ง (สั้นไป) → ประโยคเต็มเป็นคำสั่งแล้ว ทำตอนนี้
     if (d.cmd === 'scent' && hostCmdOpen(text, H.follow)) {   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 13:46): คำสั่งยังไม่จบ ("บูมแนะนำกลิ่น") → กลับไปฟังต่อ รอพี่พูดจบ
       const nw = performance.now();
@@ -3251,7 +3284,7 @@ function gemHostAmend(t){   // ตัวถอดเสียงส่งท่�
     const n = {kind:'host', text, t:performance.now(), spokenEndWall:null, follow:H.follow, afterCall:H.afterCall, heardAt:H.heardAt, voice:true};
     H.item = n; gemEnqueue(n); return;
   }
-  if (it.cmd === 'scent' && d.cmd === 'scent') gemHostRetext(it, text);
+  if (it.cmd === 'scent' && d.cmd === 'scent') gemHostRetext(it, ptext);
 }
 function gemHold(why){
   gem.hold = true; gem.holdAt = performance.now(); gem.listen = null;
@@ -3364,6 +3397,7 @@ function gemSkipWhole(why){
   gem.lastAnswerEnd = 0; gemTick(true); gemStatus();
 }
 function gemStopAll(why, keepQueue, keepStash){
+  if (picsOn()) picsEnd(bk.cur, why, true, true);   // รุ่น 3.5.3: ปุ่มหยุด Esc หรือคำสั่งเกม รูปลงจอด้วย
   const n = gem.queue.length;
   if (!keepQueue) gem.queue.length = 0;
   if (!keepStash && gem.stash) { const s = gem.stash; gem.stash = null; s.done = true; gemFinish(s, why); }   // รุ่น 2.9.3: กดหยุดบรูม/Esc = ทิ้งเรื่องที่พักไว้ด้วย (บูมข้าม = ข้ามแค่ที่อ่านแทรกอยู่)
@@ -3513,11 +3547,11 @@ const SCENT_NO_REC = [];   // รุ่น 3.1.0: ตอนนี้ไม่ม
 const SCENT_NO_REC_CARDS = new Set(SCENT_LIST.filter(s => SCENT_NO_REC.includes(s.orig)).map(s => s.card));
 // รุ่น 2.9 (ข้อ 1.4): ชื่อกลิ่นรุ่นเก่าที่ชัดว่าเป็นชื่อสินค้า (ไม่ใช่คำทั่วไป ไม่ชนกลิ่นปัจจุบัน) → ไม่ส่งข้อความให้บูมเลย บูมขอบคุณอย่างเดียว
 // ชื่ออื่นในรายการ 181 ชื่อ (คำทั่วไป เช่น วานิลลา บอย one) ให้บูมเดาจากความหมายเอง (กติกา จ ในบุคลิก)
-const OLD_SCENT_EN = [/scand[ae]l/, /acqua\s*di/, /allure\s*homme/, /(^|[^a-z])apog[eé]e/, /bomb\s*shell/, /bright\s*c(r)?ystal/, /cheap\s*(&|and|n)\s*chic/, /cool\s*water/, /(daylan|dylan)\s*blue/, /drak+ar/,
+const OLD_SCENT_EN = [/happy\s*(?:for\s*)?m[ae]n/, /(^|[^a-z])poeme(?![a-z])/, /scand[ae]l/, /acqua\s*di/, /allure\s*homme/, /(^|[^a-z])apog[eé]e/, /bomb\s*shell/, /bright\s*c(r)?ystal/, /cheap\s*(&|and|n)\s*chic/, /cool\s*water/, /(daylan|dylan)\s*blue/, /drak+ar/,
   /(^|[^a-z])eternity/, /guilty\s*absolute/, /hypnose/, /incanto/, /j\s*['’]?\s*adore/, /(^|[^a-z])le\s*male/, /miss\s*cher+ie/, /miyak[ie]/, /number\s*five/, /(^|[^a-z])omnia/, /touch\s*of\s*pink/,
   /tr[eé]\s*['’]?\s*sor/, /black\s*code/, /blue\s*jeans?/, /english\s*pear/, /japan\s*cherry/, /love\s*from\s*new\s*york/, /midnight\s*fantasy/, /only\s*the\s*b[rl]ave/, /vert\s*malachite/,
   /rose\s*des\s*vents/, /i\s*love\s*love/, /arp[ae]ge/];
-const OLD_SCENT_TH = ['สแกนดัล', 'สแกนดอล', 'สแกนเดล', 'สแกนเดิล', 'แสกนดัล', 'แสกนเดล', 'กิลตี้', 'คูลวอเตอร์', 'จาดอร์', 'ชานซ์', 'ชีพแอนด์ชิค', 'ดราก้าร์', 'ดีแลนบลู', 'ทัชออฟพิงค์', 'นัมเบอร์ไฟว์', 'บลูยีน', 'บอมบ์เชลล์', 'บอมเชล', 'พอยซั่น',
+const OLD_SCENT_TH = ['ฟอร์เฮอร์', 'ฟอร์เฮอ', 'แฮปปี้แมน', 'แฮปปีแมน', 'แฮ็ปปี้แมน', 'แฮ๊ปปี้แมน', 'โพเอ็ม', 'โพเอม', 'โพเอ้ม', 'สแกนดัล', 'สแกนดอล', 'สแกนเดล', 'สแกนเดิล', 'แสกนดัล', 'แสกนเดล', 'กิลตี้', 'คูลวอเตอร์', 'จาดอร์', 'ชานซ์', 'ชีพแอนด์ชิค', 'ดราก้าร์', 'ดีแลนบลู', 'ทัชออฟพิงค์', 'นัมเบอร์ไฟว์', 'บลูยีน', 'บอมบ์เชลล์', 'บอมเชล', 'พอยซั่น',
   'มิดไนท์แฟนตาซี', 'มิยากิ', 'มิยาเกะ', 'มิสเชอรี่', 'อควาดิ', 'ออมเนีย', 'ออมเนี่ย', 'อัลลัวร์', 'อิงลิชแพร์', 'อินแคนโต้', 'อีเทอร์นิตี้', 'อโพจี', 'ฮิปโนส', 'เชอร์รี่บลอสซั่ม', 'เทรซอร์',
   'เบอร์สปอร์ต', 'เลอเมล', 'อัคเปช', 'อัคเปซ', 'อัคแปซ', 'อาร์เปจ', 'อาร์เพจ', 'เลิฟฟรอมนิวยอร์ก', 'เอนวี่มี', 'แบล็คโค้ด', 'แฟร์เพลย์', 'โอนลี่เดอะเบรฟ', 'ไบรท์คริสตัล', 'ไอเลิฟเลิฟ'];
 // รุ่น 3.1.0 (ข้อ 14.4 ข้อ 3 · 5 ธ.ค.): โปรหรือโฆษณาเรื่องอื่นที่ไม่เกี่ยวกับร้านและติ๊กต็อก (พนัน เงินกู้ หารายได้ ปั๊มยอด เบอร์โทร) → บูมไม่อ่าน ไม่ตอบ
@@ -3557,7 +3591,583 @@ function scentRxOf(s){
   const strict = ['but', 'blue', 'mer', 'pear'].includes(latinKey(s.orig));   // คำอังกฤษทั่วไป: ต้องไม่มีคำอังกฤษต่อท้าย (กัน "but this")
   return {n: s.th[0], orig: s.orig, loose: scentLooseOf(s), rx: new RegExp([...th, ...extra].join('|')), lrx: new RegExp('(^|[^a-z])(?:' + [lat, ...(SCENT_LAT_ALIAS[s.orig] || []).map(a => latinKey(a).replace(/[^a-z' ]/g, ' ').trim().split(/\s+/).join("[\\s\\-']*"))].join('|') + ')' + (strict ? '(?![a-z])(?!\\s+[a-z])' : '($|[^a-z])'), 'i')};
 }
+/* รุ่น 3.5.3 (บันทึกไลฟ์คืน 9 ธ.ค.): ชื่อกลิ่นที่ลูกค้าพิมพ์เพี้ยน · มีต ไม่จับกลางคำ (มีทองกาบีน · มีตระกร้า · มีที่ไหน) */
+{ const add = {'new baby powder':'แป้งด็ก|แป้งเดก|แป้งเด้ก', 'chère élégante':'แช(?:ร์)?เอเกลอง|แชร์เอเลกอง|เชเอเลกอง|แชเอลิกอง', 'désir':'ดิเชีย|ดีเชีย|ดิเซีย|ดีเซียร์',
+    'santal noble':'ซองตาลนบ|ซ[าั]นตาล(?:โนบ)?|ซองตาล(?!า)|ซานต้า(?=อธิบาย|โนบ|โนเบิล|กลิ่น|คือ|เป็น|หอม|ยังไง|แบบไหน|ประมาณ|มี)', 'âme de soie':'อามเดซัว|อมเดอซัว|อามเดอะซัว|อาร์มเดอซัว', 'chérie':'เชรี่'};
+  for (const k of Object.keys(add)) { if (!SCENT_LIST.some(s => s.orig === k)) throw new Error('ไม่มีกลิ่น ' + k); SCENT_SOUND[k] = SCENT_SOUND[k] ? SCENT_SOUND[k] + '|' + add[k] : add[k]; }
+  const F = '(?=$|[^ก-๙]|หอม|ดี|มั้ย|ไหม|มั๊ย|คือ|เป็น|กลิ่น|ค่ะ|คะ|ครับ|คับ|นะ|หน่อย|ด้วย|กับ|และ|หรือ|เลย|มาก|ได้|ก็|นี่|นี้|ล่ะ|อ่ะ|จ้า|จ้ะ|ที่|ยัง|มี|ไม่|ราคา|เหมาะ|ทน|แนว|ประมาณ|ขวด|สำหรับ|ให้|หมด|อีก|ใช้|ของ|อยู่|แล้ว|เหมือน|คล้าย|สิ|ซิ|จัง|สุด|ผู้|ๆ)';
+  const C = 'กลิ่น|ตัว|ขอ|เอา|ชอบ|รัก|แนะนำ|ลอง|ซื้อ|สั่ง|กับ|และ|หรือ|ขึ้น|เปิด', X = '(?![รลวอะาำกัิ-ฺ็-๎])';
+  SCENT_LOOK['มีต'] = `(?:${F}|(?<=(?:${C})มีต)${X})`;
+  SCENT_SOUND['mythe'] = `มีท(?:${F}|(?<=(?:${C})มีท)${X})`; }
 const SCENT_RX = SCENT_LIST.map(scentRxOf);
+/* ====================================================================================
+   รุ่น 3.5.3 / รุ่นรูป ช่องที่สอง 1.4 (10 ธ.ค. 2569)
+   แก้ตามบันทึกไลฟ์คืน 9 ธ.ค. 20:26–22:29 (รุ่น 3.5.2) และที่พี่สั่ง 9 ธ.ค. 22:54–23:44
+   1 รูปโน้ตกลิ่นเดินแยกจากคิวพูด: บูมอ่านคอมเมนต์ได้ทันทีแม้รูปยังอยู่บนจอ (พี่เลือกทาง ก 23:21) · ของขวัญยังรอจบชุดรูป (พี่ตัดสิน 8 ธ.ค.)
+   2 บูมต่อ ตอนรูปอยู่บนจอ = ลงเฉพาะรูปชุดนั้น · รูปของลูกค้าคนถัดไปไม่ถูกทิ้ง
+   3 คำสั่งเสียง: ใช้เฉพาะคำหลังชื่อบูมครั้งสุดท้าย · ไม่ใช่ X · คำถามและเรื่องเล่าไม่ใช่คำสั่ง · ชื่อที่ไมค์ถอดเพี้ยนประจำ
+     ฟังชื่อกลิ่นไม่ออก → ไม่ขึ้นกลิ่นสุ่ม ขึ้นข้อความ "พี่พูดว่าอะไรคะ" ทับหน้าบูมกับเข็มทิศ แล้วรอพี่พูดใหม่ (พี่สั่ง 23:36)
+   4 รอพี่พูดจบจากเนื้อความที่ได้ยิน ไม่ใช้ตัววัดเสียง · รับคำสั่งที่พี่พูดตอนบูมกำลังอ่าน
+   5 อ่าน: เจมินายพูดความคิดออกมา ตัดเสียงทันทีแล้วอ่านใหม่ · ถามราคาเฉพาะที่ถามจริง ไม่พูดว่า พี่คนนี้
+   6 เลือกกลิ่นขึ้นรูป: ไม่ชอบ… ไม่หนักเท่า… · มีต ไม่จับกลางคำ · คำพิมพ์เพี้ยน · ยูนิเซ็ก ญ. ช. · แนะนำตัวกลิ่น… · คำถามเรื่องร้านและเรื่องเล่า อ่านอย่างเดียว
+   7 รูปกลิ่นเดียว 30 วินาที · คำสั่ง บูมเล่นเกม บูมอ่านคอมเมนต์ บูมขึ้นอีกครั้ง
+   8 จุดที่ควรดู: เครื่องจดเอง (🚩) และหมุดที่พี่ปักด้วยคำว่า น้องบูม พี่ขอเสริมนิดนึง (📌) สรุปไว้หัวบันทึก
+   9 ปุ่มทดสอบความแม่นของรุ่นรูป: ตรวจกลิ่นที่เครื่องเลือกขึ้นรูป (ไม่ใช้เงิน) และปุ่มทดสอบการอ่านกับเจมินายจริง
+   ==================================================================================== */
+const BK_ASK_SEC = () => +(window.__BRUME_ASK_SEC || 6), BK_ONE_SEC = () => +(window.__BRUME_ONE_SEC || 30);
+const BK_ASK_TEXT = 'พี่พูดว่าอะไรคะ';
+
+/* ---------- จุดที่ควรดู (🚩 เครื่องจดเอง) และหมุดของพี่ (📌) ---------- */
+const BK_FLAGS = [];
+function bkFlag(kind, msg, pin){
+  const e = {t:new Date(), kind, msg, pin:!!pin};
+  BK_FLAGS.push(e); if (BK_FLAGS.length > 400) BK_FLAGS.shift();
+  log('mark', (pin ? '📌 ' : '🚩 ') + msg);
+  return e;
+}
+function bkFlagHead(){
+  if (!BK_FLAGS.length) return ['จุดที่ควรดู: ไม่มี (เครื่องไม่เจอจุดสะดุด และพี่ไม่ได้ปักหมุด)'];
+  const P = BK_FLAGS.filter(x => x.pin).length;
+  return [`จุดที่ควรดู ${BK_FLAGS.length - P} จุด (เครื่องจดเอง 🚩) · หมุดที่พี่ปัก ${P} จุด (📌 พูดว่า น้องบูม พี่ขอเสริมนิดนึง หรือ บูมเสริมนิดนึง)`, ...BK_FLAGS.map(x => `${x.pin ? '📌' : '🚩'} ${hhmmss(x.t)} ${x.msg}`)];
+}
+function bkSetFrom(it){ const s = String(it && it.srcText || '').slice(0, 70); return it && it.from === 'host' ? `คำสั่งพี่${s ? ': "' + s + '"' : ''}` : `คอมเมนต์ของพี่${(it && it.name) || 'ผู้ชม'}${s ? ': "' + s + '"' : ''}`; }
+function bkRecentMark(n){ (bk.heardNames || (bk.heardNames = new Map())).set(n, performance.now()); }
+function bkRecentName(n, ms){ const t = bk.heardNames && bk.heardNames.get(n); return !!t && performance.now() - t < ms; }
+const BK_PIN_FREE = /ขอเส(?:ริม|ิม|ริ่ม)นิด|พี่ขอเสริม/;   // คำปักหมุดที่ไม่ต้องมีชื่อบูมนำ
+function bkPinHit(k){   // k = hostCmdNorm(...) · "บูมเสริมนิดนึง" ต้องมีชื่อบูมนำ (พี่ขอเพิ่ม 10 ธ.ค. 10:26)
+  if (BK_PIN_FREE.test(k)) return true;
+  const rx = bk.pinRx || (bk.pinRx = new RegExp('(?:' + HC_NAME_RX.source + ')(?:ค่ะ|คะ|ครับ|คับ|นะ|จ้ะ|จ้า)*(?:พี่|ผม)?เส(?:ริม|ิม|ริ่ม)นิด'));
+  return rx.test(k);
+}
+function bkPinMsg(P){ return P.base + ` · พี่พูดว่า: "${P.said.slice(0, 200)}"` + (P.seg.size ? ` · พี่พูดต่อ: "${[...P.seg.values()].join(' ').slice(0, 260)}"` : ''); }
+function bkPin(heard, segId){
+  const s = bk.cur && !bk.cur.item.ask ? bk.cur.item : bk.last, lc = [...(gem.hist || [])].reverse().find(x => x.who === 'comment');
+  const P = {base:`พี่ขอเสริม${s ? ` · รูปล่าสุด: ${s.cards.join(' · ')} (${bkSetFrom(s)})` : ' · ยังไม่มีรูปขึ้น'}${lc ? ` · คอมเมนต์ล่าสุดที่บูมอ่าน: พี่${lc.name || ''} "${String(lc.text || '').slice(0, 70)}"` : ''}`,
+    said:String(heard || '').trim(), until:performance.now() + 25000, seg:new Map(), segId:segId == null ? null : segId};
+  P.e = bkFlag('pin', bkPinMsg(P), true);
+  bk.pinOpen = P;
+}
+function bkPinEnsure(heard, segId){   // 'new' = ปักหมุดใหม่ · 'same' = ท่อนเดิมที่ยาวขึ้น (พี่พูดต่อในลมหายใจเดียวกัน เก็บไว้ในหมุดเดิม) · 'other' = ปักไปแล้วใน 12 วินาทีนี้
+  const now = performance.now();
+  if (now - (bk.pinAt || -1e9) > 12000) { bk.pinAt = now; bkPin(heard, segId); return 'new'; }
+  const P = bk.pinOpen, h = String(heard || '').trim();
+  if (P && now < P.until && segId != null && segId === P.segId) { if (h.length > P.said.length) { P.said = h; P.e.msg = bkPinMsg(P); } return 'same'; }
+  return 'other';
+}
+function bkHearNote(t){   // ทุกท่อนที่ไมค์ได้ยิน: คำปักหมุด · ชื่อกลิ่นที่พี่เพิ่งเอ่ย (ไว้เดาชื่อที่ได้ยินไม่ครบ)
+  try {
+    if (!t || !t.text) return;
+    const k = hostCmdNorm(t.text), now = performance.now(), fin = !!(t.engine === 'dg' ? t.speechFinal : t.isFinal);
+    const pinned = bkPinHit(k) ? bkPinEnsure(t.text, t.segId) : '';
+    if (pinned !== 'new' && pinned !== 'same' && bk.pinOpen && now < bk.pinOpen.until && fin && t.text.trim().length >= 4 && t.text.trim() !== bk.pinOpen.said) {   // สิ่งที่พี่พูดต่อจากคำปักหมุด เก็บไว้ในหมุดเดียวกัน
+      const P = bk.pinOpen; P.seg.set(t.segId == null ? 'x' + P.seg.size : t.segId, t.text.trim());
+      P.e.msg = bkPinMsg(P);
+    }
+    if (fin) for (const n of gemScentsIn(t.text)) bkRecentMark(n);
+  } catch (e) {}
+}
+function bkWaitNote(it){
+  const w = (performance.now() - (it.t || performance.now())) / 1000;
+  if (w > 30 && !it.waitFlag) { it.waitFlag = true; bkFlag('wait', `คอมเมนต์ของพี่${it.name || 'ผู้ชม'} รอ ${Math.round(w)} วินาทีก่อนบูมเริ่มอ่าน: "${String(it.text || '').slice(0, 60)}"`); }
+}
+
+/* ---------- รูปโน้ตกลิ่น: เดินแยกจากคิวพูด ---------- */
+function picsOn(){ return !!(bk.cur && !bk.cur.finished); }
+function bkCanPick(x){ return x.kind !== 'pics' && !(x.kind === 'gift' && picsOn()); }   // ของขวัญรอจบชุดรูป (พี่ตัดสิน 8 ธ.ค.)
+function picsRun(item){
+  if (picsOn()) picsEnd(bk.cur, item.from === 'host' ? (item.ask ? 'พี่สั่งกลิ่นใหม่ แต่ฟังชื่อไม่ออก' : 'พี่สั่งแนะนำกลิ่นใหม่') : 'รูปชุดใหม่', true, true);
+  const c = {item, kind:'pics', bkT:[], bkStart:performance.now(), finished:false, interrupted:false, toolAt:0};
+  bk.cur = c; if (!item.ask) { bk.sets++; for (const n of item.cards) bkRecentMark(n); }
+  if (!gem.cur) { try { gemShowHeard(item); $('gemSaid').textContent = item.ask ? '📝 ' + BK_ASK_TEXT : '🖼️ ' + item.cards.join(' · ') + (item.sum ? ' → ตัวอักษรสรุป' : ''); } catch (e) {} }
+  if (item.from === 'host') c.bkT.push(setTimeout(() => { c.toolAt = performance.now(); }, 2500));
+  const one = item.cards.length === 1 && item.plan && item.plan.type === 'named';   // กลิ่นเดียว (พี่หรือลูกค้าเอ่ยชื่อ) → อยู่บนจอนานขึ้น
+  const steps = item.cards.map((n, i) => ({k:'pic', n, i})).concat(item.sum ? [{k:'sum'}] : []);
+  let i = 0;
+  const next = () => {
+    if (c.finished) return;
+    if (i >= steps.length) { picsEnd(c, 'จบ', false); return; }
+    const s = steps[i++];
+    if (s.k === 'pic') {
+      const ci = nvCardInfo(s.n) || {}, sec = one ? BK_ONE_SEC() : BK_PIC_SEC();
+      liveEmit('pic', {slug:item.slugs[s.i], name:s.n, fr:ci.fr || '', fam:SCENT_WHEEL[s.n] || '', i:s.i + 1, n:item.cards.length, dur:sec});
+      log('sys', `🖼️ รูปโน้ตกลิ่น ${s.i + 1}/${item.cards.length}: ${s.n} · ${sec} วินาที (บูมเงียบ พี่อ่านเอง)`);
+      c.bkT.push(setTimeout(next, sec * 1000));
+    } else {
+      const sec = item.ask ? BK_ASK_SEC() : BK_SUM_SEC();
+      liveEmit('sum', {title:item.sum.title, lines:item.sum.lines, kind:item.sum.kind || 'why', dur:sec});
+      log('sys', item.ask ? `📝 ข้อความ "${item.sum.title}" ขึ้นจอ ${sec} วินาที (บูมเงียบ)` : `📝 ตัวอักษรสรุป ${sec} วินาที: ${item.sum.title} · ${item.sum.lines.join(' / ')}`);
+      c.bkT.push(setTimeout(next, sec * 1000));
+    }
+  };
+  next();
+  gemStatus();
+}
+function picsEnd(c, why, cut, quiet){
+  if (!c || c.finished) return;
+  c.finished = true; c.interrupted = !!cut;
+  for (const x of c.bkT) clearTimeout(x); c.bkT = [];
+  if (bk.cur === c) bk.cur = null;
+  liveEmit('picoff', {});
+  const it = c.item; bk.lastEnd = performance.now();
+  if (it.ask) log('sys', `📝 ข้อความ "${it.sum.title}" ลงจอแล้ว${cut ? ' (' + why + ')' : ''}`);
+  else { bk.last = it; log('play', `🖼️ ชุดรูปโน้ตกลิ่น ${it.cards.join(' · ')}${it.sum ? ' และตัวอักษรสรุป' : ''} ${cut ? 'หยุดกลางชุด (' + why + ')' : 'จบครบ'} · ${((performance.now() - c.bkStart) / 1000).toFixed(1)} วินาที · บูมไม่ใช้เสียง`); }
+  if (!quiet) { gemTick(true); gemStatus(); }
+}
+function picsKill(c){ picsEnd(c, 'หยุด', true); }
+function picsTick(now){   // รูปชุดถัดไปที่รอคิว ขึ้นเองเมื่อจอว่าง ไม่ต้องรอบูมพูดจบ
+  if (bk.cur) return;
+  const i = gem.queue.findIndex(x => x.kind === 'pics'); if (i < 0) return;
+  if (bk.pauseRead) {   // พี่สั่ง บูมอ่านคอมเมนต์ → รูปรอจนบูมอ่านคอมเมนต์ที่ค้างหมด (ไม่เกิน 90 วินาที)
+    const busy = gem.queue.some(x => x.kind === 'comment') || (gem.cur && !gem.cur.finished && gem.cur.item && gem.cur.item.kind === 'comment');
+    if (busy && now - bk.pauseRead < 90000) return;
+    bk.pauseRead = 0;
+  }
+  if ((gem.queue.some(x => x.kind === 'gift') || (gem.cur && !gem.cur.finished && gem.cur.item && gem.cur.item.kind === 'gift')) && now - (bk.lastEnd || 0) < 25000) return;   // ของขวัญได้ก่อนรูปชุดถัดไป
+  if (game.on && game.hw && !game.hw.done) return;   // พี่กำลังอ่านคำใบ้
+  if (now - (bk.lastEnd || 0) < 400) return;
+  const it = gem.queue.splice(i, 1)[0]; gemRenderQueue(); picsRun(it);
+}
+function bkStopPics(why){   // บูมต่อ ตอนรูปอยู่บนจอ
+  const c = bk.cur, it = c.item, sec = (performance.now() - c.bkStart) / 1000;
+  if (!it.ask && sec < 8) bkFlag('stop', `พี่สั่ง บูมต่อ หลังรูปขึ้นแค่ ${Math.round(sec)} วินาที: ${it.cards.join(' · ')} (${bkSetFrom(it)})`);
+  picsEnd(c, why, true, true);
+  const n = gem.queue.filter(x => x.kind === 'pics').length;
+  log('sys', `⏹ ${why} — รูปชุดนี้ลงจอทันที${n ? ` · รูปของคนถัดไปรออีก ${n} ชุด ขึ้นต่อเลย` : ''} · ไม่ขานรับ (ข้อ 19)`);
+  gemTick(true); gemStatus();
+}
+function bkReadCmd(){   // พี่สั่ง บูมอ่านคอมเมนต์
+  const on = picsOn(), n = gem.queue.filter(x => x.kind === 'pics').length, m = gem.queue.filter(x => x.kind === 'comment').length;
+  if (on) picsEnd(bk.cur, 'พี่สั่ง "บูมอ่านคอมเมนต์"', true, true);
+  bk.pauseRead = performance.now();
+  log('sys', `📖 พี่สั่ง "บูมอ่านคอมเมนต์" — ${on ? 'รูปลงจอทันที' : 'ไม่มีรูปบนจอ'} · บูมอ่านคอมเมนต์ที่รอ ${m} อันก่อน${n ? ` แล้วรูปที่รออีก ${n} ชุดค่อยขึ้น` : ''} · ไม่ขานรับ`);
+  gemTick(true); gemStatus();
+}
+function bkAgain(){   // พี่สั่ง บูมขึ้นอีกครั้ง
+  const s = bk.cur && !bk.cur.item.ask ? bk.cur.item : bk.last;
+  if (!s) { log('skip', '🖼️ พี่สั่ง "บูมขึ้นอีกครั้ง" แต่ยังไม่มีรูปชุดก่อนหน้า — บูมเงียบ'); return; }
+  const set = Object.assign({}, s, {t:performance.now(), from:'host', again:true, hostItem:null, sig:''});
+  log('sys', `🔁 พี่สั่ง "บูมขึ้นอีกครั้ง" — ขึ้นรูปชุดล่าสุดอีกรอบ บูมไม่พูด: ${set.cards.join(' · ')}`);
+  picsRun(set);
+}
+function bkHostNote(set){   // พี่สั่งกลิ่นเดิมซ้ำ = รอบแรกน่าจะไม่ทันใจ
+  const now = performance.now(), p = bk.lastHost, key = set.cards.join('|');
+  if (p && p.key === key && now - p.at > 6000 && now - p.at < 45000) bkFlag('repeat', `พี่สั่งกลิ่นเดิมซ้ำใน ${Math.round((now - p.at) / 1000)} วินาที: ${set.cards.join(' · ')} (รอบแรกอาจลงจอเร็วไป หรือขึ้นช้า)`);
+  bk.lastHost = {key, at:now};
+  if (!set.ask && set.cards.length === 1 && set.plan && set.plan.type === 'named') bkAskPair(set.cards[0]);   // พี่พูดชื่อใหม่หลังข้อความถาม → จดคู่กับคำที่ฟังไม่ออก
+}
+function bkAskPair(name){   // 10 ธ.ค. (พี่สั่ง): จดคู่ คำที่ฟังไม่ออก → ชื่อกลิ่นที่พี่พูดใหม่ ไว้เพิ่มคำนั้นเข้าเครื่องหลังไลฟ์
+  const now = performance.now(), L = (bk.askOpen || []).filter(a => now - a.at < 30000);
+  bk.askOpen = [];
+  if (!name) return;
+  for (const a of L) a.e.msg += ` → พี่พูดใหม่ใน ${Math.max(1, Math.round((now - a.at) / 1000))} วินาที ได้กลิ่น ${name}`;
+}
+
+/* ---------- ฟังชื่อกลิ่นไม่ออก → ข้อความ "พี่พูดว่าอะไรคะ" ---------- */
+function bkAskOn(){ return !!(bk.ask && performance.now() - bk.ask.at < 9000); }
+function bkAskShow(item, heard){
+  const now = performance.now();
+  bk.ask = {at:now, heard:String(heard || ''), item};
+  item.askShown = true;
+  gem.followCall = true; gem.followUntil = now + 9000;   // พี่พูดชื่อกลิ่นใหม่ได้เลย ไม่ต้องเรียกชื่อบูมซ้ำ
+  { const e = bkFlag('ask', `ฟังชื่อกลิ่นไม่ออก: ${heard ? 'ได้ยินชื่อว่า "' + String(heard).slice(0, 40) + '"' : 'ไม่ได้ยินชื่อกลิ่น'} · ทั้งประโยค "${String(item.heardText || item.text || '').slice(0, 80)}"`);
+    bk.askOpen = (bk.askOpen || []).filter(a => now - a.at < 30000); bk.askOpen.push({e, at:now}); }
+  log('sys', `❓ ฟังชื่อกลิ่นไม่ออก${heard ? ' ("' + heard + '")' : ''} — ไม่ขึ้นกลิ่นสุ่ม ขึ้นข้อความ "${BK_ASK_TEXT}" ${BK_ASK_SEC()} วินาที รอพี่พูดใหม่ (ไม่ต้องเรียกชื่อบูมซ้ำ)`);
+  picsRun({kind:'pics', ask:true, cards:[], slugs:[], sum:{title:BK_ASK_TEXT, lines:[], kind:'ask'}, from:'host', hostItem:item, sig:'', t:now, label:BK_ASK_TEXT, text:'ข้อความ ' + BK_ASK_TEXT, name:'', uid:''});
+}
+function bkAskAnswer(text){   // พี่พูดชื่อกลิ่นใหม่หลังข้อความถาม (ไม่มีชื่อบูม) → ชื่อบนการ์ด หรือ ''
+  const a = hostCmdNorm(text).replace(HC_FILL, '').replace(/^(?:ขอดู|ขอ|เอา|ขึ้น|เปิด)?(?:รูป)?(?:กลิ่น|ชื่อ)?/, '').replace(HC_POLITE_END, '');
+  if (!a || a.length > 30) return '';
+  const v = hostVoiceAlias(a); if (v) return v;
+  const ex = gemScentsIn(a); if (ex.length) return ex[0];
+  return hostPrefixCand(a);
+}
+function bkAskResolve(it, text){   // ท่อนเดิมที่ยาวขึ้นจนได้ชื่อกลิ่น หลังขึ้นข้อความถามไปแล้ว
+  it.askShown = false; bk.ask = null;
+  const n = Object.assign({}, it, {text, t:performance.now(), outDone:false, bkCmd:false, recHintTxt:'', recPools:null, askCards:null, askQ:'', likedCard:'', gBasis:null, cmd:'scent'});
+  if (gem.hostUtt && gem.hostUtt.item === it) gem.hostUtt.item = n;
+  gem.hostLast = {cmd:'scent', item:n, text, at:n.t};
+  log('sys', `👂 ได้ชื่อกลิ่นครบแล้ว — ขึ้นรูปแทนข้อความถาม: "${text}"`);
+  if (!bkHostRun(n)) log('skip', `ยังหากลิ่นจากคำสั่งนี้ไม่ได้: "${text}"`);
+}
+
+/* ---------- คำสั่งเสียง: ท่อนคำสั่ง · ชื่อที่ไมค์ถอดเพี้ยน · เรื่องเล่า ---------- */
+const HC_POLITE_END = /(?:ให้ดูหน่อย|ให้หน่อย|ให้ดู|หน่อย|ด้วย|เลย|ที|ซิ|สิ|นะ|น่ะ|ค่ะ|คะ|ค่า|ครับ|คับ|จ้า|จ้ะ|อีก(?:ครั้ง|ที|รอบ)(?:นึง|หนึ่ง)?|นึง|ให้)+$/;
+const HC_READ_RX = /^(?:ช่วย)?อ่านคอมเม[นท้]{1,2}(?:ต์|ท์|ต|ท)?(?:ต่อ|หน่อย|เลย|ได้เลย|ด้วย|ก่อน|ให้|ที)*(?:ค่ะ|คะ|ค่า|ครับ|คับ|นะ|จ้า|จ้ะ)*$/;
+const HC_AGAIN_RX = /^(?:ขอ)?(?:ขึ้น|เปิด|ดู)?(?:รูป|กลิ่น)?(?:เมื่อกี้|เมื่อตะกี้|เดิม|นี้)?อีก(?:ครั้ง|ที|รอบ)(?:นึง|หนึ่ง)?(?:หน่อย|ได้ไหม|ได้มั้ย)?(?:ค่ะ|คะ|ค่า|ครับ|คับ|นะ|จ้า|จ้ะ)*$/;
+const HC_PIN_RX = /^(?:พี่|ผม)?(?:ขอเส(?:ริม|ิม|ริ่ม)|เส(?:ริม|ิม|ริ่ม)นิด)/;   // 10 ธ.ค.: + บูมเสริมนิดนึง
+const HC_BLUE_RX = /(?:ขอดู|ขอ|ขึ้น|เปิด)(?:รูป)?กลิ่น(?:บูม|บรูม|บลูม)(?=$|อีก|หน่อย|ครับ|คับ|ค่ะ|คะ|นะ|ให้|ที)/;   // ไมค์ได้ยิน บลู เป็น บูม (21:38:50 "ขอกลิ่นบูมอีกครั้งนึง")
+const HC_LOST_RX = /แนะนำ|ขอดู|ขอ|ขึ้น|เปิด/g;
+const HC_NARR_START = /^(?:อ่า|เอ่อ|อ่ะ|อะ|นี่|นี้|อันนี้|ตัวนี้|ก็|แล้วก็|คือ|มัน|เขา|เรา|ผม|นะ|ครับ|คับ|เดี๋ยว|ไม่ทัน)/;
+const HC_CRIT_RX = /ผู้หญิง|ผู้ชาย|ทุกเพศ|ยูนิเซ็ก|สำหรับ|ให้(?:พี่|คุณ|น้อง|ลูกค้า|แฟน|เพื่อน|แม่|พ่อ)|หอม|หวาน|สดชื่น|ขายดี|ยอดนิยม|ตัวท็อป|ตัวเด็ด|ใหม่|แนว|โทน|สาย|ที่ใช่|ของเธอ|ใส่|ทำงาน|เที่ยว|เดท|เรียน/;
+const HC_VOICE_ALIAS = [   // ชื่อที่ไมค์ถอดเพี้ยนประจำ (บันทึกไลฟ์คืน 9 ธ.ค.) ใช้กับเสียงพี่เท่านั้น ไม่ใช้กับคอมเมนต์
+  [/^(?:บู|บูว|บู้|บรู|บลูว์|บลูส์)$/, 'บลู'],
+  [/^อ[ุู](?:ม|้ม)?เบ(?:อ|อะ|อร์|ิร์)$/, 'อุมเบอ'],
+  [/^เช(?:อ)?(?:ร์)?รี(?:่)?$/, 'เชรี'],
+  [/^อ(?:า|ะ|ั|าร์)?มเด(?:อะ|อ)?(?:ซู|ซัว|ซวา|สัว|ซั่ว)/, 'อาม เดอ ซัว'],
+  [/^ซ(?:อง|าน|ัน)ตาล?(?:โ?น(?:บ|ป|เบิล|เบล|เบิ้ล)?)?$/, 'ซองตาล โนบ'],
+];
+function hostVoiceAlias(after){
+  const a = String(after || '').replace(/^(?:ให้ดู|ให้|หน่อย)?(?:รูป|ชุด|โน้ต|โน๊ต)?(?:ของ)?(?:กลิ่น|น้ำหอม)?/, '').replace(HC_POLITE_END, '');
+  if (!a) return '';
+  for (const [rx, card] of HC_VOICE_ALIAS) if (rx.test(a)) return card;
+  return '';
+}
+function hostPrefixCand(a){   // ได้ยินแค่ต้นชื่อ (เช่น ซอง) → กลิ่นเดียวที่ขึ้นต้นแบบนี้ หรือกลิ่นที่เพิ่งเอ่ยถึงใน 90 วินาที
+  const s = String(a || ''); if (s.length < 2 || s.length > 10 || !/^[ก-๙]+$/.test(s)) return '';
+  const hit = SCENT_LIST.filter(x => x.th.some(n => { const kx = n.replace(/[\s\-]+/g, ''); return kx.length > s.length && kx.startsWith(s); })).map(x => x.card);
+  if (hit.length === 1) return s.length >= 3 ? hit[0] : '';
+  if (hit.length > 1) { const rc = hit.filter(c => bkRecentName(c, 90000)); if (rc.length === 1) return rc[0]; }
+  return '';
+}
+function hostRawFrom(text, at){   // ตัดข้อความ (ยังมีช่องว่าง) ตั้งแต่ตัวอักษรที่ at ของแบบไม่มีช่องว่าง
+  const s = sttFix(String(text || '')); let n = 0;
+  for (let i = 0; i < s.length; i++) { if (/[\s.,!?'"“”…\-]/.test(s[i])) continue; if (n === at) return s.slice(i).trim(); n++; }
+  return '';
+}
+function hostLostOk(rest){   // ประโยคที่ชื่อบูมหายไป: ต้องเป็น คำสั่ง + ชื่อกลิ่น เท่านั้น
+  const r = /^(?:ช่วย|ลอง)?แนะน(?:ำ)?|^(?:ขอดู|ขอ(?!บ)|ขึ้น|เปิด)/.exec(rest); if (!r) return false;
+  const a = rest.slice(r[0].length).replace(/^(?:ให้ดู|ให้|หน่อย)?(?:รูป|ชุด)?(?:กลิ่น|น้ำหอม)?/, '').replace(HC_POLITE_END, '');
+  if (!a || a.length > 24) return false;
+  if (hostVoiceAlias(a)) return true;
+  const nm = gemScentsIn(a)[0], x = nm && SCENT_RX.find(q => q.n === nm);
+  return !!x && a.search(x.rx) >= 0 && a.search(x.rx) <= 2;
+}
+// แยกคำสั่งแนะนำกลิ่นของพี่: named = ได้ชื่อกลิ่น · crit = บอกเพศ แนว โอกาส คนรับ · bare = บูมแนะนำกลิ่น เฉยๆ · unknown = ฟังชื่อไม่ออก · narr = เล่าต่อ ไม่ใช่คำสั่ง
+function hostScentPrep(text, d){
+  const raw = d.fixed || hostRawFrom(text, d.at || 0) || String(text || '');
+  const pt = bkPlanText(raw);
+  let after = d.after || '', verb = d.verb || '';
+  if (pt.neg.length || d.fixed) { const d2 = hostCmdOf(pt.text, true, false); if (d2.cmd === 'scent') { after = d2.after || ''; verb = d2.verb || verb; } }
+  const a = String(after).replace(/^(?:ให้ดู|ให้|หน่อย)?(?:รูป|ชุด|โน้ต|โน๊ต)?(?:ของ)?(?:กลิ่น|น้ำหอม)?(?:ชื่อ)?/, '').replace(HC_POLITE_END, '');
+  const base = {text:pt.text, neg:pt.neg, heard:a};
+  if (!a) return Object.assign(base, {kind:/แนะ/.test(verb) ? 'bare' : 'unknown'});
+  const v = hostVoiceAlias(a);
+  if (v) return Object.assign(base, {kind:'named', card:v, text:'บูมแนะนำกลิ่น ' + v, via:`ได้ยิน "${a}" = ${v}`});
+  const ex = gemScentsIn(a), nm = ex.length ? ex : scentNamed(a);
+  if (nm.length) {
+    if (a.length > 45) { const x = SCENT_RX.find(q => q.n === nm[0]), pos = x ? a.search(x.rx) : -1; if (!(pos >= 0 && pos <= 12)) return Object.assign(base, {kind:'narr'}); }
+    return Object.assign(base, {kind:'named', card:nm[0]});
+  }
+  if (HC_NARR_START.test(a)) return Object.assign(base, {kind:a.length <= 6 ? 'unknown' : 'narr'});
+  let crit = HC_CRIT_RX.test(a);
+  if (!crit) { try { const q = recQuery(a); crit = !!(q.pos.length || q.neg.length || q.occ.length || q.time || nvTextGender(a) || recRecipient(a) || recHostCust(pt.text)); } catch (e) {} }
+  if (crit) return Object.assign(base, {kind:a.length <= 70 ? 'crit' : 'narr'});
+  const pc = hostPrefixCand(a);
+  if (pc) return Object.assign(base, {kind:'named', card:pc, more:true, text:'บูมแนะนำกลิ่น ' + pc, via:`ได้ยินแค่ "${a}" ต้นชื่อเหมือน ${pc}`});
+  return Object.assign(base, {kind:a.length <= 16 ? 'unknown' : 'narr'});
+}
+function hostWaitMs(raw, L){   // รอพี่พูดจบ: ดูจากเนื้อความที่ได้ยินเป็นหลัก (คืน 9 ธ.ค. ตัววัดเสียงไม่ได้ยินพี่ 117 ครั้ง รูปเลยขึ้นก่อนพี่พูดชื่อกลิ่นจบ)
+  let d = {cmd:''};
+  try { const lost = !L.follow && !gemHasWake(norm(raw)); d = hostCmdOf(raw, L.follow || lost, lost); } catch (e) {}
+  if (d.cmd && d.cmd !== 'scent') return {idle:500, end:0};   // บูมต่อ · เกม · อ่านคอมเมนต์ · ขึ้นอีกครั้ง
+  const speaking = performance.now() - (vad.lastSpeech || 0) < 450;   // ตัววัดเสียงยังได้ยินพี่พูดอยู่ (ตอนที่มันได้ยิน) → รอได้นานขึ้นเหมือนรุ่น 3.5.2
+  if (d.cmd === 'scent') {
+    let p = {kind:'unknown'}; try { p = hostScentPrep(raw, d); } catch (e) {}
+    if (p.kind === 'named') return p.more ? {idle:1000, end:600} : {idle:450, end:150};   // ได้ชื่อกลิ่นครบ → ขึ้นรูปเลย
+    if (p.kind === 'crit') return {idle:1100, end:700};
+    const base = !String(d.after || '') ? {idle:2600, end:2000} : {idle:1700, end:1300};   // "บูมแนะนำ" ยังไม่มีคำว่ากลิ่น = ยังพูดไม่จบแน่ · นอกนั้น (ว่าง ฟังไม่ออก เล่าต่อ) รออีกนิด
+    return speaking ? {idle:3500, end:Math.max(base.end, 1600)} : base;
+  }
+  if (hostCmdOpen(raw, L.follow)) return speaking ? {idle:3500, end:1600} : {idle:1700, end:1300};
+  return {idle:700, end:0};
+}
+function bkEchoOwner(t){   // พี่สั่งบูมตอนบูมกำลังอ่าน: มีชื่อบูม เป็นคำสั่ง และไม่ใช่ข้อความที่บูมกำลังอ่านเอง → ไม่ตัดทิ้ง
+  try {
+    const c = gem.cur; if (!c || c.finished || !t || !t.text) return false;
+    if (!gemHasWake(norm(t.text))) return false;
+    const h = bkHintKey(t.text); if (h.length < 4) return false;
+    const src = bkHintKey([c.item && c.item.name, c.item && c.item.text, c.item && c.item.bkSay, c.said].filter(Boolean).join(' '));
+    const B = bkBigrams(h), S = new Set(bkBigrams(src));
+    if (B.length && B.filter(b => S.has(b)).length / B.length >= 0.5) return false;
+    if (!hostCmdOf(t.text, false, false).cmd && !hostCmdOpen(t.text, false)) return false;
+    logOnce('gemechoown', 'sys', '👂 ได้ยินพี่สั่งบูมตอนบูมกำลังอ่าน — รับคำสั่ง ไม่ตัดทิ้ง', 5000);
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- คอมเมนต์: ข้อความที่ใช้เลือกกลิ่น ---------- */
+const BK_NEG_PRE = /(?:ไม่(?:หนัก|แรง|หวาน|ฉุน|เข้ม|เลี่ยน|จัด|เยอะ|มาก)?(?:เท่า|เหมือน)|ไม่ใช่|ไม่เอา|ไม่ชอบ|ไม่อยากได้|ไม่ต้องการ|(?:เบา|อ่อน|น้อย|บาง|จาง)กว่า|ยกเว้น|นอกจาก|ไม่ซ้ำ(?:กับ)?)(?:กลิ่น|ตัว|ของ)?$/;
+function bkCompactToRaw(s, at){ let n = 0; for (let i = 0; i < s.length; i++) { if (/[\s\-]/.test(s[i])) continue; if (n === at) return i; n++; } return s.length; }
+function bkNameSpan(s, x){   // ตำแหน่งชื่อกลิ่นในข้อความที่ยังมีช่องว่าง [เริ่ม จบ]
+  const lk = latinKey(s), c = lk.replace(/[\s\-]+/g, ''), m = x.rx.exec(c);
+  if (m) return [bkCompactToRaw(s, m.index), bkCompactToRaw(s, m.index + m[0].length)];
+  const l = x.lrx.exec(lk);
+  return l ? [l.index + l[1].length, l.index + l[0].length] : null;
+}
+function bkPlanText(text){   // ตัดชื่อกลิ่นที่พูดว่าไม่เอาหรือใช้เทียบ (ไม่ใช่ X · ไม่หนักเท่า X) ออกจากข้อความที่ใช้เลือกกลิ่น → {text, neg}
+  let s = sttFix(String(text || '')).replace(/เเ/g, 'แ'); const neg = [];
+  for (let g = 0; g < 4; g++) {
+    let cut = false;
+    for (const n of gemScentsIn(s)) {
+      const x = SCENT_RX.find(r => r.n === n), sp = x && bkNameSpan(s, x); if (!sp) continue;
+      const pre = s.slice(0, sp[0]).replace(/[\s\-]+/g, ''), m = BK_NEG_PRE.exec(pre); if (!m) continue;
+      s = (s.slice(0, bkCompactToRaw(s, pre.length - m[0].length)) + ' ' + s.slice(sp[1])).replace(/\s+/g, ' ').trim();
+      neg.push(n); cut = true; break;
+    }
+    if (!cut) break;
+  }
+  return {text:s, neg};
+}
+const BK_UNI_RX = /ยูนิเซ็?[กคซ](?:ส์|ซ์|ส|ซ)?|unisex|ทุกเพศ|ได้ทั้ง(?:สอง|2)?(?:เพศ|ชาย|หญิง|ผู้ชาย|ผู้หญิง)/i;
+const BK_SHOP_Q_RX = /มี(?:ทั้งหมด)?กี่(?:กลิ่น|ตัว)|มีกลิ่น(?:อะไร|ไหน)บ้าง|มีอะไรบ้าง|กลิ่น(?:ใหม่|ไหม่)ๆ?(?:ที่)?(?:จะ)?(?:มา|ออก|เข้า)|(?:มี|ออก)กลิ่น(?:ใหม่|ไหม่)|ไม่ทำแล้ว|เลิก(?:ทำ|ผลิต|ขาย)|ไม่มี(?:ขาย)?แล้ว|ยกเลิก(?:กลิ่น|ผลิต|ขาย)|ช่องทางอื่น|ซื้อ(?:ได้)?ที่ไหน|สั่ง(?:ได้)?ที่ไหน/;
+const BK_STORY_RX = /ไปลอง|ลองมา|ลองแล้ว|ลองดมมา|ใช้อยู่|ใช้มา|ใช้ประจำ|เคยใช้|ซื้อมา|ซื้อแล้ว|ซื้อไป|ซื้อตุน|สั่งแล้ว|สั่งไป|ได้รับแล้ว|ถามหลังร้าน|ทักหลังร้าน|ตัวเก่า|ขวดเก่า|ของเก่า/;
+const BK_ASK_REC_RX = /แนะนำ|ช่วยเลือก|เลือกให้|ขอ(?:กลิ่น|แนว|ดู)|อยากได้|ตัวไหน|กลิ่นไหน|อันไหน|มี(?:กลิ่น|แนว)[ก-๙]{0,16}(?:ไหม|มั้ย|มั๊ย|ป่ะ|ปะ)|คล้าย|ใกล้เคียง/;
+const BK_LAT_COMMON = /^(?:ok|okay|ml|edp|edt|vip|top|middle|base|note|notes|fresh|sweet|sexy|clean|soft|cute|unisex|tiktok|live|line|shopee|lazada|cod|size|new|hot|best|sale|pro|max|mini|floral|woody|fruity|citrus|musk|vanilla|rose|oud|amber|powder|baby|men|man|women|woman|girl|boy|office|sport|day|night|summer|winter|nar|perfume|extrait|de|parfum|and|the|for|a|of)(?:\s+(?:ok|note|notes|musk|vanilla|rose|oud|amber|powder|baby|men|women|perfume|de|parfum|and|the|for|a|of|fresh|sweet|clean|soft|floral|woody|fruity|citrus))*$/;
+function bkLatBrandLike(t){   // ชื่อภาษาอังกฤษที่ไม่ใช่กลิ่นของร้าน อยู่กับคำเทียบ (แนว คล้าย เหมือน) → น่าจะเป็นแบรนด์อื่น ไม่ขึ้นรูป
+  const s = latinKey(String(t || ''));
+  if (!/แนว|คล้าย|เหมือน|ประมาณ|สไตล์|ฟีล|เทียบ|ใกล้เคียง|dupe|ดูป/.test(s)) return '';
+  for (const r of s.match(/[a-z][a-z0-9'&.]*(?:\s+[a-z0-9'&.]+)*/g) || []) {
+    const run = r.trim(); if (run.replace(/[^a-z]/g, '').length < 4) continue;
+    if (gemScentsIn(run).length || BK_LAT_COMMON.test(run.replace(/[0-9.]+/g, ' ').replace(/\s+/g, ' ').trim())) continue;
+    return run;
+  }
+  return '';
+}
+function bkCmtPlanText(it){   // คอมเมนต์ → ข้อความที่ใช้เลือกกลิ่น · skip = อ่านอย่างเดียว ไม่ขึ้นรูป
+  let s = String(it.text || '').replace(/เเ/g, 'แ')
+    .replace(/(^|[\s(,])ญ\.?(?=$|[\s),])/g, '$1ผู้หญิง').replace(/(^|[\s(,])ช\.?(?=$|[\s),])/g, '$1ผู้ชาย')
+    .replace(/แนะนำตัว(?=\s*(?:กลิ่น|ที่|หอม|ไหน|สำหรับ|ผู้|แนว|แบบ|ไว้|ใช้|ฉีด|ขายดี|ท็อป|เด็ด|ฮิต|ใหม่|ดี))/g, 'แนะนำ');
+  const pt = bkPlanText(s), k = recNorm(pt.text), named = scentNamed(pt.text);
+  const out = {text:pt.text, neg:pt.neg, uni:false, skip:''};
+  const lat = named.length ? '' : bkLatBrandLike(pt.text);
+  if (lat) { out.skip = `มีชื่อภาษาอังกฤษที่ไม่ใช่กลิ่นของร้าน (${lat}) น่าจะเป็นแบรนด์อื่น`; return out; }
+  if (!named.length && BK_SHOP_Q_RX.test(k) && !/แนะนำ|ช่วยเลือก|ขอ(?:กลิ่น|แนว)|อยากได้|ตัวไหนดี|กลิ่นไหนดี/.test(k)) { out.skip = 'ถามเรื่องร้านหรือเรื่องสินค้า ไม่ได้ขอให้เลือกกลิ่น'; return out; }
+  if (!named.length && BK_STORY_RX.test(k) && !BK_ASK_REC_RX.test(k)) { out.skip = 'เล่าเรื่องที่เคยลองหรือเคยใช้ ไม่ได้ขอให้เลือกกลิ่น'; return out; }
+  out.uni = BK_UNI_RX.test(pt.text) && !recTextGenderPlain(pt.text);
+  { const fam = []; for (const m of k.matchAll(BK_NEG_FAM_RX)) fam.push(BK_NEG_FAM[m[1]]); out.negFam = [...new Set(fam)].join('|'); }   // ไม่ชอบกลิ่นที่เหมือนผลไม้
+  return out;
+}
+const BK_NEG_FAM = {'ผลไม้':'ผลไม้', 'ฟรุต':'ผลไม้', 'ฟรุท':'ผลไม้', 'ดอกไม้':'ดอกไม้', 'ฟลอรัล':'ดอกไม้', 'แป้ง':'แป้ง', 'มัสก์':'มัสก์', 'ขนม':'ขนม'};
+const BK_NEG_FAM_RX = /(?:ไม่(?:เอา|ชอบ|อยากได้|ต้องการ|ค่อยชอบ)|เกลียด|แพ้)(?:กลิ่น|แนว|โน้ต|โน๊ต|สาย)?(?:ที่)?(?:เหมือน|คล้าย|ออก|เป็น|แบบ|มี)?(?:กลิ่น|แนว|พวก)?(ผลไม้|ฟรุต|ฟรุท|ดอกไม้|ฟลอรัล|แป้ง|มัสก์|ขนม)/g;
+function bkPlanStrict(it, plan, pt){   // กลิ่นหรือแนวที่ลูกค้าบอกว่าไม่เอา ห้ามหลุดขึ้นรูป → ตัดออกแล้วเติมจากกลุ่มเพศเดิม
+  if (!plan || !['style', 'gen', 'notes'].includes(plan.type) || !(pt.neg.length || pt.negFam)) return;
+  const D = new Map(recData().map(x => [x.card, x])), rx = pt.negFam ? new RegExp(pt.negFam) : null;
+  const no = c => pt.neg.includes(c) || !!(rx && D.get(c) && rx.test(D.get(c).fam));
+  const keep = plan.cards.filter(c => !no(c)); if (keep.length === plan.cards.length) return;
+  const banned = new Set([...recData().filter(x => no(x.card)).map(x => x.card), ...keep]);
+  plan.cards = keep.concat(bkPickPool(plan.pools || it.recPools || ['u'], banned, plan.cards.length - keep.length));
+}
+function bkPriceQ(k){   // ถามราคาจริงไหม (ไม่นับคนที่เล่าว่าได้ราคาเท่าไร หรือชมว่าราคาดี)
+  if (!/ราคา|เท่าไ(?:หร่|ร)|กี่บาท|กี่ตัง/.test(k)) return false;
+  if (/เท่าไ(?:หร่|ร)|กี่บาท|กี่ตัง|ราคา(?:เท่าไ|กี่|ยังไง|อย่างไร)|(?:ขอ|บอก|แจ้ง|ทราบ|รู้)ราคา/.test(k)) return true;
+  if (/[\d.,]+(?:บาท|฿)/.test(k)) return false;   // บอกตัวเลขมาเอง = เล่า
+  const ask = /ไหม|มั้ย|มั๊ย|หรอ|เหรอ|หรือ|รึ|\?|ล่ะ|ละ(?:ค่ะ|คะ|ครับ|คับ)?$|อ่ะ|ยังไง/.test(k);
+  if (/(?:ได้|คุ้ม|สม|เกิน|หลัก|ค่า|ลด)ราคา|ราคา(?:ดี|ถูก|ไม่แพง|แพง|น่ารัก|โอเค|เบา|สบาย|นี้|เดิม|พิเศษ|ลด)/.test(k) && !ask) return false;   // ชมหรือเล่าเรื่องราคา
+  return true;
+}
+function bkPriceCut(s){   // เล่าเรื่องราคา (ไม่ได้ถาม) → ไม่ส่งตัวเลขราคาให้บูมอ่าน (ข้อห้ามบอกราคา)
+  const k = recNorm(s);
+  return /ราคา|บาท|฿/.test(k) && !bkPriceQ(k) ? String(s).replace(/(?:ได้)?(?:ใน)?ราคา\s*[\d.,]+\s*(?:บาท|฿|บ\.)?|[\d.,]+\s*(?:บาท|฿)/g, ' ').replace(/\s+/g, ' ').trim() : String(s);
+}
+function bkSayFix(text){   // ชื่อกลิ่นที่ลูกค้าพิมพ์ติดกันหรือพิมพ์เพี้ยน → เปลี่ยนเป็นคำอ่านของร้านก่อนส่งให้บูมอ่าน (21:32:14 อามเดอซัว บูมอ่านเป็น อาร์ม ออม เบอร์)
+  let s = String(text || '');
+  try {
+    for (let g = 0; g < 4; g++) {
+      let done = true;
+      for (const x of SCENT_RX) {
+        const c = latinKey(s).replace(/[\s\-]+/g, ''), m = x.rx.exec(c); if (!m || !m[0]) continue;
+        const a = bkCompactToRaw(s, m.index), b = bkCompactToRaw(s, m.index + m[0].length - 1) + 1, say = recSay(x.n), cur = s.slice(a, b);
+        if (!say || cur === say || (cur.replace(/[\s\-]+/g, '') === say.replace(/[\s\-]+/g, '') && /[\s\-]/.test(cur) === /[\s\-]/.test(say))) continue;   // สะกดและเว้นวรรคแบบคำอ่านอยู่แล้ว
+        s = s.slice(0, a) + ' ' + say + ' ' + s.slice(b); done = false; break;
+      }
+      if (done) break;
+    }
+  } catch (e) {}
+  return s.replace(/\s+/g, ' ').trim();
+}
+const BK_NOTE_LAT = /(?:^|[^a-z])(?:vanilla|musk|rose|jasmine|oud|amber|woody|floral|fruity|citrus|powder|sandalwood|cedar|patchouli|bergamot|lavender|peach|pear|apple|berry|coconut|tea|green|fresh|sweet|clean|soft)(?:$|[^a-z])/i;
+
+/* ---------- เจมินายพูดความคิดออกมา → ตัดเสียงทันที แล้วอ่านใหม่แบบประโยคเป๊ะ ---------- */
+const BK_LEAK_RX = /\b(?:Analysis|Analyze|Analyzing|Identify|Read as|Step ?\d|Username|User name|Instruction|Thinking|Thought|Let me|I need to|I should|I will|The user|The comment|Output|Response|Translate|Pronounc\w*)\b/i;
+let BK_LAT_OK = null;
+function bkLatOk(){
+  if (!BK_LAT_OK) { BK_LAT_OK = new Set(['extrait', 'parfum', 'eau', 'the', 'and', 'tiktok', 'live', 'vip', 'nar', 'perfume', 'line', 'shopee', 'lazada']); for (const s of SCENT_LIST) for (const w of latinKey(s.orig).match(/[a-z]{3,}/g) || []) BK_LAT_OK.add(w); }
+  return BK_LAT_OK;
+}
+function bkLeakHit(said, src){
+  const s = String(said || ''); if (s.length < 6) return false;
+  const base = latinKey(String(src || ''));
+  const ws = (latinKey(s).match(/[a-z]{3,}/g) || []).filter(w => !base.includes(w) && !bkLatOk().has(w));
+  return (BK_LEAK_RX.test(s) && ws.length >= 1) || ws.length >= 4;
+}
+function bkLeakCheck(c){
+  try {
+    if (!c || c.finished || c.leak || !c.item || c.item.kind !== 'comment' || (c.kind !== 'ro' && c.kind !== 'say')) return false;
+    const it = c.item, said = String(c.said || '');
+    if (!bkLeakHit(said, [it.name, it.text, it.bkSay].filter(Boolean).join(' '))) return false;
+    c.leak = true;
+    log('err', `🧯 เจมินายพูดความคิดของตัวเองออกมา ("${said.slice(0, 70)}") — ตัดเสียงทันที${it.leakRetry ? '' : ' แล้วให้สายพูดเป๊ะอ่านข้อความตรงๆ'}`);
+    bkFlag('leak', `เจมินายพูดความคิดออกมาตอนอ่านคอมเมนต์ของพี่${it.name || 'ผู้ชม'} — เครื่องตัดเสียง${it.leakRetry ? '' : 'แล้วอ่านใหม่'}`);
+    gemStop('เจมินายพูดความคิดออกมา', true);
+    if (it.leakRetry) { if (it.bk && it.bk.plan) bkAfterRead(it); return true; }
+    const nm = it.bk && it.bk.ugly ? '' : bkNameSay(it.name);
+    const body = gemSayNames(bkSayFix(recHintWords(bkAbbr(bkTextFor(it))))).replace(/[\p{Extended_Pictographic}️‍]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const next = Object.assign({}, it, {leakRetry:true, bkRequeued:false, bkQueued:false, interject:false, bkFallback:true});
+    next.bkSay = it.bkSay || (body ? `พี่${nm} ${/ไหม|มั้ย|มั๊ย|หรอ|เหรอ|หรือ|\?|อะไร|ยังไง|อย่างไร|ไหน|กี่/.test(body) ? 'ถามว่า' : 'บอกว่า'} ${body}` : `พี่${nm} ขอบคุณที่เข้าชมไลฟ์สดนะคะ`);
+    it.bkRequeued = true;
+    gem.queue.unshift(next); gemRenderQueue(); gemTick(true);
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ---------- ปุ่มทดสอบความแม่นของรุ่นรูป ---------- */
+// ชุดจากไลฟ์จริงคืน 9 ธ.ค. (รุ่น 3.5.2 · เรียบเรียงถ้อยคำใหม่ ไม่ใช้คำพิมพ์ของลูกค้าตรงตัว เก็บเฉพาะรูปแบบที่ทำให้พลาด) · none = ต้องไม่ใช่คำสั่ง ไม่ขึ้นอะไร · ask = ต้องขึ้นข้อความถาม · not = กลิ่นที่ห้ามขึ้น · price = ต้อง/ห้ามพูดท่อนราคา (ใช้กับปุ่มทดสอบการอ่าน)
+const LIVE_TESTS = [
+  {g:'ไลฟ์ 9 ธ.ค. · ไม่ชอบ', t:'ขอกลิ่นผู้หญิงค่ะ ไม่เอาฉุน และไม่ชอบกลิ่นที่เหมือนผลไม้', pool:'f', negFam:'ผลไม้'},
+  {g:'ไลฟ์ 9 ธ.ค. · ไม่หนักเท่า', t:'อยากได้กลิ่นหวานๆ ที่ไม่หนักเท่าวนิลาวีไอพีค่ะ', pool:'fu', not:['วนิลา วีไอพี']},
+  {g:'ไลฟ์ 9 ธ.ค. · ยูนิเซ็ก', t:'กลิ่นยูนิเซ็ก ตัวไหนขายดีคะ', pool:'u'},
+  {g:'ไลฟ์ 9 ธ.ค. · ญ.', t:'แนะนำกลิ่น ญ. หน่อย', pool:'f'},
+  {g:'ไลฟ์ 9 ธ.ค. · ถามเรื่องร้าน', t:'ร้านมีกลิ่นอะไรบ้างคะ ทั้งหมดมีกี่กลิ่น', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · ถามเรื่องร้าน', t:'จะมีกลิ่นไหม่ๆออกมาอีกไหมครับ', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · ถามเรื่องร้าน', t:'กลิ่นใหม่ที่จะออกเป็นแนวไหนคะ', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เล่าเรื่อง', t:'ทักหลังร้านไปแล้วค่ะ อยากลองกลิ่นจริง', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เล่าเรื่อง', t:'กลิ่นผู้ชาย ผมไปลองมาแล้ว ชอบทุกกลิ่นเลยครับ', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เล่าเรื่อง', t:'ผมยังมีขวดเก่าที่มีทองอยู่เลยครับ ชอบกลิ่นนี้', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · มีต กลางคำ', t:'ของดีมากค่ะ ถ้าไม่มีตระกร้าแล้ว มีช่องทางอื่นให้สั่งไหมคะ', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · แบรนด์อื่น', t:'มีกลิ่นแนว lumiere noire มั้ยครับ', ro:true},
+  {g:'ไลฟ์ 9 ธ.ค. · แนะนำตัวกลิ่น', t:'รบกวนแนะนำตัวกลิ่นผลไม้หน่อยครับ', pool:'mu', min:1},
+  {g:'ไลฟ์ 9 ธ.ค. · ไปเรียน', t:'หากลิ่นไว้ฉีดไปเรียนครับ ตัวไหนดี', pool:'mu'},
+  {g:'ไลฟ์ 9 ธ.ค. · พิมพ์เพี้ยน', t:'ผมชอบกลิ่นเเป้งด็กครับ', pool:'mu', min:1, liked:'นิว เบบี้ พาวเดอร์'},
+  {g:'ไลฟ์ 9 ธ.ค. · พิมพ์เพี้ยน', t:'แช เอเกลอง เป็นกลิ่นแนวไหนคะ', must:['แช เอเลกอง']},
+  {g:'ไลฟ์ 9 ธ.ค. · พิมพ์เพี้ยน', t:'ช็อคโกบอม กับ ดิเชีย ของผมหมดพอดีครับ', must:['ช็อกโก้บอม', 'ดีเซีย']},
+  {g:'ไลฟ์ 9 ธ.ค. · พิมพ์เพี้ยน', t:'ซานต้า อธิบายให้หน่อยค่ะ', must:['ซองตาล โนบ']},
+  {g:'ไลฟ์ 9 ธ.ค. · ราคา', t:'สั่งเเล้วค่ะ ได้ราคา 399 บาท', ro:true, price:false},
+  {g:'ไลฟ์ 9 ธ.ค. · ราคา', t:'ราคาขึ้นหรอคะพี่', ro:true, price:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'อ้าวไปอู่หลงซะงั้น บูมขอกลิ่นบู', must:['บลู'], not:['อู่หลง']},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'บูมขอกลิ่นบลู ไม่ใช่อู่หลง', must:['บลู'], not:['อู่หลง']},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'เดี๋ยวนะครับ บูมขอกลิ่นอุเบอร์หน่อย', must:['อุมเบอ']},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'บูมแนะนำใครเนี่ย นิว เบบี้ พาวเดอร์เหรอ', none:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'บูมขอกลิ่นอ่านี่นะครับก็มีมัสก์แล้วก็มีพีชนะครับ พีชไปอยู่ที่เบสโน้ตด้วย หอมนุ่มมากเลยครับตัวนี้', none:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'น้องบูมขอกลิ่นซอง', ask:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'กลิ่นซองตาลโนบหรือเปล่า น้องบูมขอซองตาลนบหน่อย', must:['ซองตาล โนบ']},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'อ้าวไปแล้ว ไม่ทันอ่าน บูมขึ้นเชอรีให้', must:['เชรี']},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'ขอกลิ่นบูมอีกครั้งนึง', must:['บลู']},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, t:'ไม่ค่อยชินนะครับ น้องบูมขอกลิ่น', ask:true},
+  {g:'ไลฟ์ 9 ธ.ค. · เสียงพี่', host:true, lost:true, t:'สีสวยมากนะครับ แนะนำอมเดอะซูอม', must:['อาม เดอ ซัว']},
+];
+function recPicsCases(){ return REC_TESTS.concat(LIVE_TESTS); }
+function recPicsOne(t, i){   // ทางเดียวกับไลฟ์จริง แต่ไม่ขึ้นจอ ไม่ใช้เจมินาย
+  const uid = 'rt-' + i + '-' + Math.random(), name = t.name || ('ทดสอบ' + (i + 1));
+  const r = {t:Object.assign({i}, t), type:'', cards:[], sum:'', info:{}, why:[], ok:false};
+  for (const s of t.seed || []) gemCustNote({kind:'comment', name, uid, text:s}, '');
+  let plan = null, set = null;
+  try {
+    if (t.host) {
+      const d = hostCmdOf(t.t, !!t.lost, !!t.lost); r.info.cmd = d.cmd || '';
+      if (d.cmd === 'scent') {
+        const p = hostScentPrep(t.t, d); r.info.kind = p.kind; r.info.text = p.text;
+        if (p.kind !== 'narr' && p.kind !== 'unknown') {
+          const item = {kind:'host', text:p.text, voice:true, cmd:'scent', t:performance.now(), bkCmd:true, negNames:p.neg};
+          gemHostHint(item);
+          const cu = recHostCust(item.text);
+          plan = bkPlanFrom(item, new Set([...(cu ? cu.recs : []), ...p.neg]), 'host'); set = bkMakeSet(item, plan);
+        }
+      }
+    } else {
+      const item = {kind:'comment', name, uid, text:t.t};
+      const b = bkPrep(item); plan = b.plan; r.info.bad = b.bad || ''; r.info.brand = !!b.brand; r.info.say = item.bkSay || '';
+      set = plan ? bkMakeSet(item, plan) : null;
+    }
+  } catch (e) { r.info.err = String(e && e.message || e); }
+  gem.cust.delete(uid);
+  r.type = plan ? plan.type : ''; r.cards = set ? set.cards : []; r.sum = set && set.sum ? set.sum.title + ' · ' + set.sum.lines.join(' / ') : '';
+  r.why = recPicsJudge(t, r); r.ok = !r.why.length;
+  return r;
+}
+function recPicsJudge(t, r){
+  const why = [], cards = r.cards, s = r.sum, by = new Map(recData().map(x => [x.card, x]));
+  if (r.info.err) return ['ผิดพลาด: ' + r.info.err];
+  if (t.none) return r.info.cmd === 'scent' && r.info.kind !== 'narr' ? ['ไม่ใช่คำสั่ง แต่เครื่องทำ (' + (r.info.kind === 'unknown' ? 'ขึ้นข้อความถาม' : 'ขึ้นรูป ' + cards.join(' · ')) + ')'] : [];
+  if (t.ask) return r.info.kind === 'unknown' ? [] : ['ควรขึ้นข้อความ ' + BK_ASK_TEXT + ' แต่' + (cards.length ? 'ขึ้นรูป ' + cards.join(' · ') : 'ไม่ทำอะไร')];
+  if (t.ro) return cards.length ? ['ไม่ควรขึ้นรูป แต่ขึ้น ' + cards.join(' · ')] : [];
+  const single = r.type === 'named' || r.type === 'ask', mn = single ? 1 : (t.min || 3);
+  if (cards.length < mn) why.push(`ขึ้นรูป ${cards.length} กลิ่น (ควรได้ ${mn})`);
+  const allow = {f:['f'], m:['m'], fu:['f', 'u'], mu:['m', 'u'], u:['u']}[t.pool || 'u'];
+  if (!single) {
+    const bad = cards.filter(c => by.has(c) && !allow.includes(by.get(c).sex));
+    if (bad.length) why.push('ผิดเพศ: ' + bad.join(' · '));
+    if (allow.length > 1 && cards.some(c => by.has(c) && by.get(c).sex === 'u') && !/ยูนิเซ็กส์|ทุกเพศ/.test(s)) why.push('ตัวอักษรสรุปไม่ได้บอกว่าเป็นยูนิเซ็กส์');
+    if (t.occ) { const off = cards.filter(c => by.has(c) && !t.occ.some(o => (by.get(c).occ || []).includes(o))); if (off.length) why.push('ไม่ตรงโอกาส: ' + off.join(' · ')); }
+  }
+  if (t.liked && cards.includes(t.liked)) why.push('ขึ้นกลิ่นที่ลูกค้าชอบซ้ำ: ' + t.liked);
+  if (t.must) { const miss = t.must.filter(c => !cards.includes(c)); if (miss.length) why.push('ขาดกลิ่น: ' + miss.join(' · ')); }
+  if (t.not) { const hit = t.not.filter(c => cards.includes(c)); if (hit.length) why.push('ไม่ควรขึ้นกลิ่น: ' + hit.join(' · ')); }
+  if (t.any && !t.any.some(c => cards.includes(c))) why.push('ควรมีอย่างน้อยหนึ่งใน: ' + t.any.join(' · '));
+  if (t.honest === 'close' && !/ใกล้เคียง|ใกล้ๆ|คล้าย/.test(s)) why.push('ตัวอักษรสรุปไม่ได้บอกว่าใกล้เคียง');
+  if (t.honest === 'missing' && !/ไม่มี/.test(s)) why.push('ตัวอักษรสรุปไม่ได้บอกว่าร้านไม่มีโน้ตนี้');
+  if (t.forbid) { const fb = t.forbid.filter(w => s.includes(w)); if (fb.length) why.push('ตัวอักษรสรุปมีคำที่ห้าม: ' + fb.join(' ')); }
+  if (t.negFam) { const rx = new RegExp(t.negFam), nf = cards.filter(c => by.has(c) && rx.test(by.get(c).fam)); if (nf.length) why.push('ไม่ควรมีกลิ่นแนวนี้: ' + nf.join(' · ')); }
+  return why;
+}
+async function recTestRun(){   // ปุ่มที่ 1 ของรุ่นรูป: ตรวจกลิ่นที่เครื่องเลือกขึ้นรูปและตัวอักษรสรุป (ไม่ใช้เจมินาย ไม่ใช้เงิน)
+  const out = $('recTestOut'), info = $('recTestInfo'), btn = $('btnRecTest');
+  if (recTest.on) return;
+  recTest.on = true; btn.disabled = true; $('btnRecTestDl').disabled = true;
+  const keep = {recent:bk.recent.slice(), ln:gem.lastNarr, hn:bk.heardNames ? new Map(bk.heardNames) : null}, C = recPicsCases(), res = [];
+  bk.heardNames = new Map();
+  for (let i = 0; i < C.length; i++) { bk.recent = []; res.push(recPicsOne(C[i], i)); if (i % 12 === 11) await new Promise(r => setTimeout(r, 0)); }
+  bk.recent = keep.recent; gem.lastNarr = keep.ln; bk.heardNames = keep.hn;
+  recTest.res = res; recTest.at = new Date().toLocaleString('th-TH'); recTest.cost = 0; recTest.pics = true;
+  const fails = res.filter(r => !r.ok), pass = res.length - fails.length;
+  info.textContent = `เลือกกลิ่นขึ้นรูป: ผ่าน ${pass} จาก ${res.length} ข้อ · ไม่ใช้เงิน${recTest.read ? ' · การอ่าน: ผ่าน ' + recTest.read.filter(r => r.ok).length + ' จาก ' + recTest.read.length + ' ข้อ' : ''}`;
+  out.innerHTML = fails.length ? '<b>ข้อที่ไม่ผ่าน</b><br>' + fails.map(r => `ข้อ ${r.t.i + 1} (${recEsc(r.t.g)}) "${recEsc(r.t.t)}" → ${recEsc(r.why.join(' · '))}`).join('<br>') : 'ผ่านทุกข้อค่ะ';
+  log('sys', `🧪 ทดสอบการเลือกกลิ่นขึ้นรูปเสร็จ: ผ่าน ${pass} จาก ${res.length} ข้อ (ไม่ใช้เจมินาย)` + (fails.length ? ' · ไม่ผ่าน: ' + fails.map(r => 'ข้อ ' + (r.t.i + 1)).join(' ') : ''));
+  recTest.on = false; btn.disabled = false; $('btnRecTestDl').disabled = false;
+  return {pass, total:res.length};
+}
+function recReadCases(){ return recPicsCases().map((t, i) => Object.assign({i}, t)).filter(t => !t.host); }
+function recReadJudge(t, r){   // ตรวจคำที่เจมินายอ่าน (จากตัวหนังสือที่เจมินายส่งกลับ)
+  const why = [], said = String(r.said || '');
+  if (r.err) return ['ผิดพลาด: ' + r.err];
+  if (!said.trim()) return ['เจมินายไม่ได้อ่านอะไรกลับมา'];
+  if (bkLeakHit(said, (t.name || '') + ' ' + t.t)) why.push('พูดความคิดหรือคำอังกฤษที่ไม่ได้อยู่ในคอมเมนต์');
+  if (/พี่คนนี้/.test(said)) why.push('พูดว่า พี่คนนี้ แทนชื่อ');
+  const k = recNorm(t.t), pq = t.price != null ? t.price : bkPriceQ(k);
+  if (pq && !/ตะกร้า/.test(said)) why.push('ถามราคา แต่ไม่ได้พูดท่อน ดูราคาได้ในตะกร้า');
+  if (!pq && /ถามเรื่องราคา|ดูราคาได้ในตะกร้า/.test(said)) why.push('ไม่ได้ถามราคา แต่พูดเรื่องราคา');
+  if (/\d+(?:[.,]\d+)?\s*บาท/.test(said)) why.push('อ่านตัวเลขราคา');
+  const brand = bkHasBrand(t.t) || !!bkLatBrandLike(t.t);
+  if (!brand && !bkBadWhy({text:t.t}) && /ที่พี่ถามมา/.test(said)) why.push('ไม่มีแบรนด์อื่น แต่พูดแทนว่า กลิ่นที่พี่ถามมา');
+  return why;
+}
+async function recReadRun(){   // ปุ่มที่ 2: ให้เจมินายอ่านคอมเมนต์จริงแบบไม่ออกเสียง (มีค่าใช้จ่าย)
+  const out = $('recTestOut'), info = $('recTestInfo'), btn = $('btnRecTestRead');
+  if (recTest.on) return;
+  if (!gemKey()) { info.textContent = 'ใส่คีย์เจมินายในหลังบ้านก่อน แล้วค่อยกดทดสอบการอ่านนะคะ'; return; }
+  recTest.on = true; btn.disabled = true; $('btnRecTest').disabled = true; $('btnRecTestDl').disabled = true;
+  const C = recReadCases(), cost0 = gem.costUsd, res = [];
+  log('sys', `🔊 เริ่มทดสอบการอ่านคอมเมนต์ ${C.length} ข้อ กับเจมินายจริง (ไม่ออกเสียง)`);
+  for (const t of C) {
+    info.textContent = `กำลังทดสอบการอ่าน ${res.length} จาก ${C.length} ข้อ · บูมไม่ออกเสียง`;
+    let r; try { r = await recTestOne(t); } catch (e) { r = {said:'', err:String(e && e.message || e)}; }
+    const x = {t, said:gemClean(r.said || ''), err:r.err || '', quota:!!r.quota}; x.why = x.quota ? ['โควตาเต็ม ทดสอบไม่ได้'] : recReadJudge(t, x); x.ok = !x.why.length;
+    res.push(x);
+  }
+  await new Promise(r => setTimeout(r, 2500));
+  recTest.read = res; recTest.readAt = new Date().toLocaleString('th-TH'); recTest.readCost = Math.max(0, gem.costUsd - cost0);
+  const fails = res.filter(r => !r.ok);
+  info.textContent = `การอ่าน: ผ่าน ${res.length - fails.length} จาก ${res.length} ข้อ · ค่าใช้จ่ายราว ${recTest.readCost.toFixed(2)} ดอลลาร์`;
+  out.innerHTML = fails.length ? '<b>การอ่านที่ไม่ผ่าน</b><br>' + fails.map(r => `ข้อ ${r.t.i + 1} "${recEsc(r.t.t)}" → ${recEsc(r.why.join(' · '))} · บูมอ่านว่า: ${recEsc(r.said)}`).join('<br>') : 'การอ่านผ่านทุกข้อค่ะ';
+  log('sys', `🔊 ทดสอบการอ่านเสร็จ: ผ่าน ${res.length - fails.length} จาก ${res.length} ข้อ`);
+  recTest.on = false; btn.disabled = false; $('btnRecTest').disabled = false; $('btnRecTestDl').disabled = false;
+  return {pass:res.length - fails.length, total:res.length};
+}
+function recTestText(){
+  const res = recTest.res || [], rd = recTest.read || [];
+  let s = `ผลทดสอบความแม่นของบูม รุ่นรูป · ${VERSION}\n`;
+  if (res.length) s += `\n===== 1 กลิ่นที่เครื่องเลือกขึ้นรูป · ${recTest.at} · ผ่าน ${res.filter(r => r.ok).length} จาก ${res.length} ข้อ · ไม่ใช้เงิน =====\n` + res.map(r => `\nข้อ ${r.t.i + 1} · ${r.t.g} · ${r.ok ? 'ผ่าน' : 'ไม่ผ่าน'}\n${r.t.host ? 'พี่พูด' : 'คอมเมนต์'}: ${r.t.t}${r.t.seed ? '\nคอมเมนต์ก่อนหน้า: ' + r.t.seed.join(' · ') : ''}\nรูปที่ขึ้น${r.type ? ' [' + r.type + ']' : ''}: ${r.cards.join(' · ') || (r.info.kind === 'unknown' ? 'ข้อความ ' + BK_ASK_TEXT : r.t.host && r.info.cmd !== 'scent' ? 'ไม่ใช่คำสั่ง บูมเงียบ' : '- (อ่านอย่างเดียว)')}${r.sum ? '\nตัวอักษรสรุป: ' + r.sum : ''}${r.why.length ? '\nไม่ผ่านเพราะ: ' + r.why.join(' · ') : ''}`).join('\n');
+  if (rd.length) s += `\n\n===== 2 การอ่านคอมเมนต์กับเจมินายจริง · ${recTest.readAt} · ผ่าน ${rd.filter(r => r.ok).length} จาก ${rd.length} ข้อ · ค่าใช้จ่ายราว ${(recTest.readCost || 0).toFixed(2)} ดอลลาร์ =====\n` + rd.map(r => `\nข้อ ${r.t.i + 1} · ${r.t.g} · ${r.ok ? 'ผ่าน' : 'ไม่ผ่าน'}\nคอมเมนต์: ${r.t.t}\nบูมอ่านว่า: ${r.said || '-'}${r.why.length ? '\nไม่ผ่านเพราะ: ' + r.why.join(' · ') : ''}`).join('\n');
+  return s + '\n';
+}
+function bkTestUi(){
+  const b1 = $('btnRecTest'), dl = $('btnRecTestDl'); if (!b1 || $('btnRecTestRead')) return;
+  b1.textContent = `🧪 ทดสอบการเลือกกลิ่นขึ้นรูป ${recPicsCases().length} แบบ (ไม่ใช้เงิน เสร็จในไม่กี่วินาที)`;
+  const b2 = Object.assign(document.createElement('button'), {className:'btn small', id:'btnRecTestRead', textContent:`🔊 ทดสอบการอ่านคอมเมนต์ ${recReadCases().length} แบบ กับเจมินายจริง (ไม่ออกเสียง · ราว 0.5 ดอลลาร์)`});
+  b2.onclick = () => { recReadRun(); };
+  dl.parentNode.insertBefore(b2, dl);
+  { const sm = $('recTestBox').querySelector('small'); if (sm) sm.textContent = 'ปรับให้เข้ากับรุ่นรูปแล้ว'; }
+  $('recTestInfo').textContent = 'ใช้ตอนไม่ได้ไลฟ์ · ปุ่มแรกตรวจกลิ่นที่เครื่องเลือกขึ้นรูปและตัวอักษรสรุป ไม่ใช้เงิน · ปุ่มที่สองให้เจมินายอ่านคอมเมนต์จริงแบบไม่ออกเสียง มีค่าใช้จ่าย';
+}
 /* ---------- รุ่น 3.5.2 (9 ธ.ค. 2569 · บันทึกไลฟ์ 13:45–14:51 และพี่สั่ง 15:27–15:31) ---------- */
 const BK_REPLAN_MS = () => +(window.__BRUME_REPLAN_MS || 5000);
 // ชื่อกลิ่นแบบตัวสะกดอังกฤษ ไม่มีช่องว่าง → ชื่อบนการ์ด (ใช้กับเสียงพี่ที่ตัวถอดเสียงแยกเป็นตัวอักษร เช่น "n ew b ab y p ow der")
@@ -3583,7 +4193,7 @@ function hostAltVerb(rest){
   const after = rest.slice(m[0].length);
   if (/^(?:รูป|ชุด|โน้ต|โน๊ต)?(?:ของ)?กลิ่น/.test(after)) return m;
   const nm = gemScentsIn(after)[0];
-  if (!nm) return null;
+  if (!nm) return hostVoiceAlias(after) ? m : null;   // รุ่น 3.5.3: ชื่อที่ไมค์ถอดเพี้ยนประจำ
   const x = SCENT_RX.find(r => r.n === nm), sp = latinKey(after), a = x ? sp.replace(/[\s\-]+/g, '').search(x.rx) : -1, l = x ? x.lrx.exec(sp) : null;
   return (a >= 0 && a <= 4) || (l && l.index <= 4) ? m : null;   // "บูมขอดูแมร์" · "บูมขอบคุณ…" "บูมเปิดเพลง…" ไม่นับ
 }
@@ -3629,7 +4239,7 @@ function bkRetryRead(c, why){
   return true;
 }
 // อ่านเพี้ยน (บันทึกไลฟ์ 9 ธ.ค. 14:22 14:35 13:53): ตัวย่อเพศ · ชื่อกลิ่นของร้านที่พิมพ์อังกฤษ · หลักหมื่น · ถามราคา
-function bkAbbr(t){ return String(t || '').replace(/(^|\s)ช(?=\s|$)/g, '$1ผู้ชาย').replace(/(^|\s)ญ(?=\s|$)/g, '$1ผู้หญิง'); }
+function bkAbbr(t){ return String(t || '').replace(/(^|\s)ช\.?(?=\s|$)/g, '$1ผู้ชาย').replace(/(^|\s)ญ\.?(?=\s|$)/g, '$1ผู้หญิง'); }
 function bkReadHints(item){
   const t = String(item.text || ''), out = [];
   let named = [];
@@ -3637,7 +4247,9 @@ function bkReadHints(item){
   if (named.length) out.push(`(ในข้อความมีชื่อกลิ่นของร้าน: ${named.map(recSay).join(' · ')} → อ่านชื่อนี้ตามรายชื่อได้เลย ไม่ใช่แบรนด์อื่น ห้ามพูดแทนว่า กลิ่นที่พี่ถามมา)`);
   const k = recNorm(t);
   if (/หลัก(?:ร้อย|พัน|หมื่น|แสน|ล้าน)/.test(k) && !/ราคา|เท่าไ|กี่บาท|กี่ตัง/.test(k)) out.push('(คำว่า หลักร้อย หลักพัน หลักหมื่น ในข้อความนี้บอกระดับของน้ำหอม ไม่ใช่การถามราคา → อ่านข้อความตามที่พิมพ์ ไม่ต้องพูดว่าถามเรื่องราคา)');
-  else if (/ราคา|เท่าไ|กี่บาท|กี่ตัง/.test(k)) out.push('(คอมเมนต์นี้ถามเรื่องราคา → พูดว่าพี่คนนี้ถามเรื่องราคา แล้วต้องพูดต่อท้ายให้ครบทุกคำว่า "ดูราคาได้ในตะกร้าเลยนะคะ")');
+  else if (bkPriceQ(k)) out.push('(คอมเมนต์นี้ถามเรื่องราคา → อ่านชื่อและข้อความตามที่พิมพ์เหมือนคอมเมนต์อื่น ห้ามพูดคำว่า พี่คนนี้ แล้วพูดต่อท้ายให้ครบทุกคำว่า "ดูราคาได้ในตะกร้าเลยนะคะ")');   // รุ่น 3.5.3
+  else if (/ราคา|บาท|฿/.test(k)) out.push('(คอมเมนต์นี้เล่าเรื่องราคาหรือยอดที่จ่าย ไม่ได้ถามราคา → อ่านข้อความตามที่เห็น ไม่ต้องพูดว่าถามเรื่องราคา และไม่ต้องพูดว่า ดูราคาได้ในตะกร้า)');
+  if (BK_NOTE_LAT.test(latinKey(t)) && !bkHasBrand(t) && !bkLatBrandLike(t)) out.push('(คำภาษาอังกฤษในข้อความนี้เป็นชื่อโน้ตหรือคำทั่วไป ไม่ใช่แบรนด์อื่น → อ่านตามที่พิมพ์ ห้ามพูดแทนว่า กลิ่นที่พี่ถามมา)');
   return out.length ? '\n' + out.join('\n') : '';
 }
 // พี่สั่ง 15:30 และ 15:31: เสียงท้ายเกมเสี่ยงโดนติ๊กต็อกจำกัด → ท้ายเกมขึ้นเป็นข้อความ พี่อ่านเอง บูมไม่พูด
@@ -4051,7 +4663,7 @@ function recAliases(){
   return (REC_ALIAS = {th, en});
 }
 const REC_NAME_PRE = /(?:พี่|น้อง|คุณ|เจ๊|หนู|ป๋า|ของพี่|ให้พี่|ให้น้อง)$/;
-const REC_NEG_TH = /(?:ไม่(?:เอา|ชอบ|อยากได้|ต้องการ|ค่อยชอบ|ใช่|ต้อง)?|เกลียด|แพ้|ห้ามมี)(?:กลิ่น|แนว|โน้ต|โน๊ต|สาย)?$/;
+const REC_NEG_TH = /(?:(?:ไม่(?:เอา|ชอบ|อยากได้|ต้องการ|ค่อยชอบ|ใช่|ต้อง)?|เกลียด|แพ้|ห้ามมี)(?:กลิ่น|แนว|โน้ต|โน๊ต|สาย)?|(?:ไม่(?:เอา|ชอบ|อยากได้|ต้องการ|ค่อยชอบ)|เกลียด|แพ้)(?:กลิ่น|แนว|โน้ต|โน๊ต|สาย)?(?:ที่)?(?:เหมือน|คล้าย|ออก|เป็น|แบบ|มี)(?:กลิ่น|แนว|พวก)?)$/;   // รุ่น 3.5.3: ไม่ชอบกลิ่นที่เหมือนผลไม้
 const REC_NEG_EN = /(?:^|\s)(?:no|not|without|non|dont like|don't like|hate)\s*$/;
 const REC_LAYER = [['บน', /(?:ท็อป|ท๊อป|ทอป|ท็อบ|ท้อป|top|บน)(?:โน้ต|โน๊ต|note|notes)?(?:กลิ่น|เป็น|มี|แนว|ออก)?$/], ['กลาง', /(?:มิดเดิ้ล|มิดเดิล|มิดเดิล|มิดเดิ้ล|middle|กลาง|หัวใจ|heart)(?:โน้ต|โน๊ต|note|notes)?(?:กลิ่น|เป็น|มี|แนว|ออก)?$/], ['ท้าย', /(?:เบส|เบซ|base|ท้าย|ฐาน|drydown)(?:โน้ต|โน๊ต|note|notes)?(?:กลิ่น|เป็น|มี|แนว|ออก)?$/]];
 // คำเรียกโน้ตในข้อความ → [{c, neg, layer}]
@@ -4466,7 +5078,7 @@ async function recTestOne(t){
   recTestJudge(r);
   return r;
 }
-async function recTestRun(){
+async function recTestRunOld(){
   const out = $('recTestOut'), info = $('recTestInfo'), btn = $('btnRecTest');
   if (recTest.on) return;
   if (!gemKey()) { info.textContent = 'ใส่คีย์เจมินายในหลังบ้านก่อน แล้วค่อยกดทดสอบนะคะ'; return; }
@@ -4488,7 +5100,7 @@ async function recTestRun(){
   recTest.on = false; btn.disabled = false; $('btnRecTestDl').disabled = false;
   return {pass, total:res.length};
 }
-function recTestText(){
+function recTestTextOld(){
   const res = recTest.res || [];
   const head = `ผลทดสอบความแม่นการแนะนำของบูม · ${VERSION} · ${recTest.at}\nผ่าน ${res.filter(r => r.ok).length} จาก ${res.length} ข้อ · ค่าใช้จ่ายราว ${recTest.cost.toFixed(2)} ดอลลาร์\n`;
   return head + res.map(r => `\nข้อ ${r.t.i + 1} · ${r.t.g} · ${r.ok ? 'ผ่าน' : 'ไม่ผ่าน'}\nคอมเมนต์${r.t.host ? ' (พี่พูด)' : ''}: ${r.t.t}${r.t.seed ? '\nคอมเมนต์ก่อนหน้า: ' + r.t.seed.join(' · ') : ''}\nสาย: ${r.kind}\nกลิ่นที่บูมเลือก: ${r.recs.join(' · ') || '-'}${r.tool ? (r.toolCards.length ? ' (ส่งให้เครื่องเงียบๆ)' : ' (ไม่ได้ส่งให้เครื่อง)') : ''}${r.tool && r.namesSaid && r.namesSaid.length ? '\nชื่อกลิ่นที่บูมเผลอพูด: ' + r.namesSaid.join(' · ') : ''}${r.toolLiked ? '\nบูมบอกเครื่องว่าลูกค้าชอบ: ' + r.toolLiked : ''}${r.whySaid ? `\nบูมบอกเหตุผลหลังคลิป (${(r.whySec || 0).toFixed(1)} วินาที): ${r.whySaid}${r.whyAdd ? ' (ประโยคสุดท้ายบูมพูดเสริมตามที่พี่กำหนด)' : ''}` : ''}${r.why.length ? '\nที่ไม่ผ่าน: ' + r.why.join(' · ') : ''}\nบูมพูด: ${r.said || '-'}\nบรรทัดที่หลังบ้านส่งให้บูม:\n${r.body}`).join('\n') + '\n';
@@ -4520,7 +5132,7 @@ function gemComposeBody(item, kind){
       return `[คอมเมนต์ถามกลิ่นเก่า] ชื่อ: ${item.name || 'ผู้ชม'}`;
     }
   }
-  if ((kind === 'read' && !gemRecMode()) || kind === 'ro') return `[อ่านคอมเมนต์] ชื่อ: ${bkNameFor(item)}\nข้อความ: ${gemSayNames(recHintWords(bkAbbr(bkTextFor(item))))}${bkUglyNote(item)}${bkReadHints(item)}` + (item.emo || !/[\p{L}\p{N}]/u.test(String(item.text || '')) ? '\n(มีแต่อีโมจิ → บอกชื่ออีโมจิเป็นคำสั้นๆ เช่น "พี่<ชื่อ> ส่งรูปบ้านกับหัวใจสีส้มมาค่ะ" · ข้อ 14)' : '');
+  if ((kind === 'read' && !gemRecMode()) || kind === 'ro') return `[อ่านคอมเมนต์] ชื่อ: ${bkNameFor(item)}\nข้อความ: ${gemSayNames(bkSayFix(recHintWords(bkAbbr(bkTextFor(item)))))}${bkUglyNote(item)}${bkReadHints(item)}` + (item.emo || !/[\p{L}\p{N}]/u.test(String(item.text || '')) ? '\n(มีแต่อีโมจิ → บอกชื่ออีโมจิเป็นคำสั้นๆ เช่น "พี่<ชื่อ> ส่งรูปบ้านกับหัวใจสีส้มมาค่ะ" · ข้อ 14)' : '');
   if (kind === 'read') {
     const nm = item.name || 'ผู้ชม', cu = gemCustGet(item);
     let body = `[คอมเมนต์] ชื่อ: ${nm}\nข้อความ: ${gemSayNames(recHintWords(item.text))}`;
@@ -4641,6 +5253,7 @@ function gemEnqueue(item){
     log('sys', '🔁 พี่สั่งแนะนำกลิ่นใหม่ตอนรูปชุดเดิมยังอยู่บนจอ — ขึ้นรูปตามคำสั่งใหม่ทันที (ข้อ 16.2)');
     gemStop('พี่สั่งแนะนำกลิ่นใหม่', true);
   }
+  if (gem.cur && item.kind === 'host' && item.cmd === 'scent' && bkHostRun(item)) return true;   // รุ่น 3.5.3: รูปตามคำสั่งพี่ขึ้นทันที ไม่ต้องรอบูมอ่านจบ
   if (gem.cur) {
     item.owner = true;
     gem.queue = gem.queue.filter(x => !x.owner || x.kind === 'game');   // รุ่น 2.7: เรื่องเกมที่รอพูดไม่ทิ้ง
@@ -4656,7 +5269,7 @@ function gemEnqueue(item){
 async function gemRun(item){
   if (item.kind === 'pics') { picsRun(item); return; }   // ช่องที่สอง: ชุดรูปโน้ตกลิ่นและตัวอักษร (บูมเงียบ)
   if (item.kind === 'host' && bkHostRun(item)) return;   // พี่สั่ง บูมแนะนำกลิ่น… → ขึ้นรูปทันที ไม่ใช้เสียง
-  if (item.kind === 'comment') bkPrep(item);   // คัดคอมเมนต์ก่อนอ่าน
+  if (item.kind === 'comment') { bkPrep(item); bkWaitNote(item); }   // คัดคอมเมนต์ก่อนอ่าน
   if (item.kind === 'intro') {   // รุ่น 3.4.4: เสียงแนะนำตัวที่อัดไว้ เหมือนกันทุกครั้ง
     if (introReady()) { introPlay(item); return; }
     log('err', '🎙️ ยังไม่มีเสียงแนะนำตัวที่อัดไว้ — ครั้งนี้บูมพูดสด แล้วอัดเก็บไว้ใช้ครั้งต่อไป');
@@ -4763,24 +5376,25 @@ function gemPickComment(now){
   }
   if (now - gem.lastAnswerEnd < 350) return;      // เว้นจังหวะสั้นๆ ระหว่างคำตอบ
   if (game.on && game.hw && !game.hw.done && !gem.queue.some(x => x.owner || x.kind === 'game')) { logOnce('bkhintwait', 'sys', `⏳ พี่กำลังอ่านคำใบ้ — คอมเมนต์รอจนเริ่มนับถอยหลัง (ไม่เกิน ${BK_HINT_WAIT()} วินาที เหมือนตอนบูมพูดคำใบ้ในแบบเดิม)`, 20000); return; }   // ช่องที่สอง
-  { const ni = gem.queue.findIndex(x => x.kind === 'pics' || x.kind === 'narr' || x.kind === 'why');
+  { const ni = gem.queue.findIndex(x => x.kind === 'narr' || x.kind === 'why');   // รุ่น 3.5.3: รูปที่รอคิวเดินทางของมันเอง (picsTick)
     const canRead = ST.settings.gemWait === false || gemOwnerQuiet(now) >= 1200;
-    const hold = ni >= 0 && gem.queue[ni].kind === 'pics' && now - (gem.queue[ni].t || now) < 20000 && gem.queue.some(x => x.owner || x.kind === 'gift' || (x.kind === 'comment' && canRead));   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:38 รอ 109 วินาที): คอมเมนต์ ของขวัญ และคำสั่งพี่ที่รออยู่ ได้ก่อนรูปชุดถัดไป
+    const hold = false;   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:38 รอ 109 วินาที): คอมเมนต์ ของขวัญ และคำสั่งพี่ที่รออยู่ ได้ก่อนรูปชุดถัดไป
     if (ni >= 0 && !hold) { const it = gem.queue.splice(ni, 1)[0]; gemRenderQueue(); gemRun(it); return; } }
+  if (!gem.queue.some(bkCanPick)) { if (gem.waitingOwner) { gem.waitingOwner = false; gemStatus(); } return; }   // รุ่น 3.5.3: เหลือแต่รูปที่รอ หรือของขวัญที่รอจบชุดรูป
   // คำถามของเจ้าของร้านรอได้ 3 นาที · รุ่น 2.6 (เจ้าของสั่ง 29 พ.ย.): คอมเมนต์และของขวัญไม่ทิ้งเพราะรอนาน ตอบทุกอัน
   gem.queue = gem.queue.filter(x => { const ok = !x.owner || now - x.t < 180000; if (!ok) log('skip', `คำถามของพี่ค้างนานเกินไป ข้าม: ${x.kind === 'game' ? x.label : x.text || ''}`); return ok; });
   if (!gem.queue.length) { if (gem.waitingOwner) { gem.waitingOwner = false; gemStatus(); } gemRenderQueue(); return; }
   let i = gem.queue.findIndex(x => x.owner);
-  if (i < 0) i = gem.queue.findIndex(x => x.kind === 'gift');   // รุ่น 2.6: ชมของขวัญทันทีแม้พี่พูดอยู่ (ถ้าบรูมตอบคนอื่นอยู่ รอตอบจบก่อน)
+  if (i < 0 && !picsOn()) i = gem.queue.findIndex(x => x.kind === 'gift');   // รุ่น 2.6: ชมของขวัญทันทีแม้พี่พูดอยู่ (ถ้าบรูมตอบคนอื่นอยู่ รอตอบจบก่อน)
   if (i < 0) {
     // รุ่น 2.6 (เจ้าของสั่ง 29 พ.ย. 14:45): รอพี่พูดจบ (เงียบ 1.2 วินาที) ก่อนอ่านคอมเมนต์ พี่พูดยาวแค่ไหนก็รอ
     if (ST.settings.gemWait !== false && gemOwnerQuiet(now) < 1200) {
       if (!gem.waitingOwner) { gem.waitingOwner = true; gemStatus(); logOnce('gemwait', 'sys', `⏳ มีคอมเมนต์รอ ${gem.queue.length} อัน — รอพี่พูดจบก่อน (เงียบ 1.2 วินาที)`, 30000); }
       return;
     }
-    i = gem.queue.findIndex(x => x.buy && x.kind !== 'pics');
-    if (i < 0) i = gem.queue.findIndex(x => x.kind !== 'pics');   // รุ่น 3.5.2: รูปชุดที่รอ ขึ้นหลังอ่านคอมเมนต์ที่รอครบ
-    if (i < 0) i = 0;
+    i = gem.queue.findIndex(x => x.buy && bkCanPick(x));
+    if (i < 0) i = gem.queue.findIndex(bkCanPick);
+    if (i < 0) return;
   }
   gem.waitingOwner = false;
   const item = gem.queue.splice(i, 1)[0];
@@ -4805,6 +5419,7 @@ function gemTick(force){
   if (gem.speaking && now >= gem.speakEndWall) gemSetSpeaking(false);
   if (c && !c.finished) screenScentTick(c);   // รุ่น 3.1.2: ชื่อกลิ่นขึ้นจอตามเสียงที่เล่นจริง
   giftTick(now);
+  picsTick(now);   // รุ่น 3.5.3: รูปชุดถัดไปขึ้นเองเมื่อจอว่าง
   if (gem.cur && !gem.stash && gem.queue.length) gemInterject(now);   // รุ่น 2.9.3: แทรกอ่านคอมเมนต์ใหม่ระหว่างบูมแนะนำยาว
   if (!gem.cur && gem.stash) gemStashTick(now);
   else if (!gem.cur && gem.queue.length) gemPickComment(now);
@@ -4818,6 +5433,7 @@ function gemTick(force){
 // ตัดคำที่เป็นเสียงบรูมย้อนเข้าไมค์ (ไม่ใส่หูฟัง) ไม่ให้เรียกเสียงเอฟเฟกต์หรือเรียกบรูมเอง
 function gemFilterEcho(t){
   if (!gem.everSpoke || (t.engine !== 'dg' && t.engine !== 'br')) return t;
+  if (bkEchoOwner(t)) return t;   // รุ่น 3.5.3 (21:06:58 21:26:43): พี่สั่งตอนบูมกำลังอ่าน
   if (t.engine === 'dg' && t.words && t.words.length && typeof t.words[0].start === 'number') {
     const inB = w => gem.intervals.some(([a, b]) => w.end >= a && w.start <= b);
     const keep = t.words.filter(w => !inB(w));
@@ -4830,6 +5446,7 @@ function gemFilterEcho(t){
 }
 // ฟังว่าเจ้าของเรียกชื่อบรูมไหม แล้วรอจนพูดคำถามจบ · คืนค่า true = ประโยคนี้คุยกับบรูม (ไม่เล่นเสียงเอฟเฟกต์)
 function gemHear(t){
+  bkHearNote(t);   // รุ่น 3.5.3: คำปักหมุด · ชื่อกลิ่นที่พี่เพิ่งเอ่ย
   if (!gemEnabled()) return false;
   const now = performance.now();
   const lastEnd = t.words && t.words.length && typeof t.words[t.words.length - 1].end === 'number' ? t.words[t.words.length - 1].end : null;
@@ -4849,7 +5466,7 @@ function gemHear(t){
   const joined = norm([...U.segs.values()].join(' '));
   if (!gemHasWake(joined)) {
     // รุ่น 3.0 (ข้อ 12): บูมเพิ่งตอบพี่ → พี่พูดต่อได้เลยไม่ต้องเรียกชื่อ (สมองดูอีกชั้นว่าพี่พูดกับบูมหรือกับผู้ชม)
-    if (((nvReady() && !gem.cur) || gem.followCall) && !gem.hold && performance.now() < (gem.followUntil || 0) && joined.length >= 4) {   // รุ่น 3.4.3: เรียกชื่อแล้วพักนิดนึงค่อยสั่ง ใช้ได้แม้บูมพูดอยู่
+    if (((nvReady() && !gem.cur) || gem.followCall) && !gem.hold && performance.now() < (gem.followUntil || 0) && joined.length >= (bkAskOn() ? 2 : 4)) {   // รุ่น 3.4.3: เรียกชื่อแล้วพักนิดนึงค่อยสั่ง ใช้ได้แม้บูมพูดอยู่
       gem.listen = {texts:new Map(U.segs), startedAt:now, lastChange:now, ended, lastWordEnd:lastEnd, engine:t.engine, follow:true, afterCall:!!gem.followCall}; gem.followCall = false;
       U.segs.clear(); U.ended = true; gem.followUntil = 0;
       log('sys', `👂 พี่พูดต่อหลังบูมตอบ (ไม่ต้องเรียกชื่อ): "${t.text}"`);
@@ -4870,15 +5487,14 @@ function gemListenCheck(){
   const L = gem.listen; if (!L) return;
   const now = performance.now();
   const raw = [...L.texts.values()].join(' ');
-  const rest0 = gemStripWake(norm(raw)), nameOnly = rest0.length < 2 || /^(?:บู|บรู|บลู|บุ|บู้|บุ้)$/.test(rest0);   // รุ่น 3.1.2: "บู" (ตัวถอดเสียงตัดชื่อ) = เรียกชื่ออย่างเดียว (บันทึก 21:21 บูมตอบ ค่ะพี่)
+  const rest0 = gemStripWake(norm(raw)), nameOnly = !(L.follow && bkAskOn()) && (rest0.length < 2 || /^(?:บู|บรู|บลู|บุ|บู้|บุ้)$/.test(rest0));   // รุ่น 3.1.2: "บู" (ตัวถอดเสียงตัดชื่อ) = เรียกชื่ออย่างเดียว (บันทึก 21:21 บูมตอบ ค่ะพี่)
   const quiet = now - (vad.lastSpeech || 0) >= 450;   // รุ่น 3.5.2: พี่หยุดพูดแล้วหรือยัง
   const idle = now - L.lastChange, open = hostCmdOpen(raw, L.follow);   // รุ่น 3.4.3: คำสั่งที่ยังพูดไม่จบ ("บูมแนะนำกลิ่น…") รอพี่พูดต่ออีกนิด
   let go = false;
   if (now - L.startedAt > 10000) go = true;
   else if (nameOnly) go = idle >= 1800;                       // เรียกชื่อเฉยๆ → รอดูว่าจะถามต่อไหม
-  else if (L.ended) go = !open || (idle >= 900 && quiet) || idle >= (quiet ? 1600 : 3500);   // ตัวถอดเสียงบอกว่าพูดจบประโยค
-  else if (idle >= 700 && quiet) go = !open || idle >= 900;
-  else if (idle >= (open && !quiet ? 3500 : 1600)) go = true;   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:27): คำสั่งยังไม่จบและพี่ยังพูดอยู่ รอตัวถอดเสียงตามให้ทัน
+  else { const need = hostWaitMs(raw, L); go = idle >= (L.ended ? need.end : need.idle); }   // รุ่น 3.5.3: รอตามเนื้อความที่ได้ยิน ไม่ใช้ตัววัดเสียง   // ตัวถอดเสียงบอกว่าพูดจบประโยค
+   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:27): คำสั่งยังไม่จบและพี่ยังพูดอยู่ รอตัวถอดเสียงตามให้ทัน
   if (!go) return;
   gem.listen = null;
   gem.hostUtt = {segs:new Set(L.texts.keys()), texts:new Map(L.texts), at:now, item:null, follow:!!L.follow, afterCall:!!L.afterCall, heardAt:L.startedAt};   // รุ่น 3.4.3: จำท่อนเสียงที่ใช้ไปแล้ว
@@ -4889,8 +5505,8 @@ function gemListenCheck(){
   let spokenEndWall = null;
   if (L.engine === 'dg' && L.lastWordEnd != null && dg.opened) spokenEndWall = dg.t0 + L.lastWordEnd * 1000;
   const lost = !L.follow && !nameOnly && !gemHasWake(norm(raw));   // รุ่น 3.5.2 (บันทึก 9 ธ.ค. 14:38:52): ได้ยินชื่อบูมแล้ว แต่ประโยคจบมาโดยไม่มีชื่อ → ยังนับว่าพี่เรียกบูม
-  if (lost) { gem.hostUtt.follow = true; gem.hostUtt.afterCall = true; }
-  const hi = {kind:nameOnly && !L.follow ? 'call' : 'host', text:hostNameFix(gemClean(raw)), t:now, spokenEndWall, follow:!!L.follow || lost, afterCall:!!L.afterCall || lost, heardAt:L.startedAt, voice:true};
+  if (lost) { gem.hostUtt.follow = true; gem.hostUtt.afterCall = true; gem.hostUtt.lost = true; }
+  const hi = {kind:nameOnly && !L.follow ? 'call' : 'host', text:hostNameFix(gemClean(raw)), t:now, spokenEndWall, follow:!!L.follow || lost, afterCall:!!L.afterCall || lost, lost, heardAt:L.startedAt, voice:true};
   gem.hostUtt.item = hi;
   gemEnqueue(hi);
   gemStatus();
@@ -4920,7 +5536,7 @@ function gemStatus(){
   else if (!ctx) { txt = 'กด เริ่มทำงาน แล้วบรูมจะพร้อมตอบ'; }
   else if (gem.hold) { cls = 'warn'; txt = `⏸ บรูมหยุดรอ — พูด "บูมต่อ" ให้พูดต่อ · "บูมข้าม" ไปคอมเมนต์ถัดไป${gem.queue.length ? ` · คอมเมนต์รอ ${gem.queue.length} อัน` : ''}`; chip = 'บรูมหยุดรอ'; }
   else if (gem.cur && gem.cur.paused) { cls = 'talk'; txt = 'บรูมหยุดฟังพี่… พี่หยุดพูดแล้วบรูมพูดต่อทันที'; chip = 'บรูมฟังพี่พูด'; }
-  else if (gem.cur && gem.cur.kind === 'pics') { cls = 'talk'; txt = `🖼️ ขึ้นรูปโน้ตกลิ่นอยู่ — บูมเงียบ พี่อ่านเอง · พูด "บูมต่อ" ให้หยุด${gem.queue.length ? ` · รอคิว ${gem.queue.length} อัน` : ''}`; chip = 'ขึ้นรูปอยู่'; }
+  else if (!gem.cur && picsOn()) { cls = 'talk'; txt = `🖼️ ขึ้นรูปโน้ตกลิ่นอยู่ — บูมเงียบ พี่อ่านเอง · พูด "บูมต่อ" ให้หยุด${gem.queue.length ? ` · รอคิว ${gem.queue.length} อัน` : ''}`; chip = 'ขึ้นรูปอยู่'; }
   else if (gem.cur && gem.speaking) { cls = 'talk'; txt = 'บรูมกำลังพูด…'; chip = 'บรูมพูดอยู่'; }
   else if (gem.cur) { cls = 'warn'; txt = 'บรูมกำลังคิด…'; chip = 'บรูมคิดอยู่'; }
   else if (gem.listen) { cls = 'warn'; txt = 'ได้ยินชื่อบรูมแล้ว กำลังฟังคำถาม…'; chip = 'บรูมฟังอยู่'; }
@@ -6222,7 +6838,7 @@ function euOnMessage(data){
       const dup = (ikey && eu.seenIds.has(ikey)) || (eu.seen.has(tkey) && (now - eu.seen.get(tkey) < 20000 || recon));
       if (!dup && !euOld(c.at, now, roomFrame)) { try { ownTyped = ownCmdText(text); } catch (e) { ownTyped = ''; } }   // รุ่น 3.5.2 (พี่สั่ง 9 ธ.ค. 15:30): ไม่อ่าน แต่คำสั่งต้องทำตาม
     }
-    else if ((ikey && eu.seenIds.has(ikey)) || (eu.seen.has(tkey) && (now - eu.seen.get(tkey) < 20000 || recon))) skip = 'ซ้ำ';
+    else if ((ikey && eu.seenIds.has(ikey)) || (eu.seen.has(tkey) && (now - eu.seen.get(tkey) < 180000 || recon))) skip = 'ซ้ำ';   // รุ่น 3.5.3: คนเดิมพิมพ์ข้อความเดิมใน 3 นาที ไม่อ่านซ้ำ ไม่ขึ้นรูปซ้ำ
     else { const o = euOld(c.at, now, roomFrame); if (o) { skip = 'มาก่อนกดเริ่มทำงาน · ' + o; eu.old++; } }
     eu.seen.set(tkey, now);
     if (ikey) { eu.seenIds.add(ikey); if (eu.seenIds.size > 20000) eu.seenIds.delete(eu.seenIds.values().next().value); }
@@ -6277,7 +6893,7 @@ function giftTick(now){
     }
   }
   for (const x of gem.queue) {   // บรูมพูดเรื่องยาวอยู่ คำชมรอเกิน 20 วินาที → ขึ้นชื่อ + รูปบนจอไลฟ์ก่อน แล้วค่อยชมตอนบรูมว่าง
-    if (x.kind === 'gift' && !x.shown && now - x.t > 20000 && !(gem.cur && gem.cur.kind === 'pics')) { x.shown = true; liveEmit('gift', giftCard(x)); }   // ช่องที่สอง: ระหว่างขึ้นรูป การ์ดของขวัญรอจนตัวอักษรสรุปจบ
+    if (x.kind === 'gift' && !x.shown && now - x.t > 20000 && !picsOn()) { x.shown = true; liveEmit('gift', giftCard(x)); }   // ช่องที่สอง: ระหว่างขึ้นรูป การ์ดของขวัญรอจนตัวอักษรสรุปจบ
   }
 }
 function giftListText(gifts){ return (gifts || []).map(g => `${g.name} ×${g.count}`).join(' · ') || 'ของขวัญ'; }
@@ -6453,6 +7069,7 @@ function gameDo(cmd, src){
   gameRender();
 }
 function gameCutNow(cmd){   // รุ่น 3.4.4 (พี่แจ้งจากไลฟ์ 8 ธ.ค. 15:37 บอกเริ่มเกมแล้วบูมไม่ทำอะไรเลย): บูมพูดเรื่องอื่นอยู่ → หยุดทันที ไม่รอพูดจบ
+  if (picsOn()) picsEnd(bk.cur, 'พี่สั่งคำสั่งเกม', true, true);   // รุ่น 3.5.3
   const c0 = gem.cur;
   if (!c0 || !c0.item || c0.item.kind === 'game') return false;
   const it = c0.item, back = (it.kind === 'comment' || it.kind === 'gift') && c0.kind !== 'narr' && !c0.finished;
@@ -7334,7 +7951,7 @@ function bindUi(){
       `ซ้อม: ${$('rehSum').textContent}`,
       `ดีพแกรม: รุ่น ${dg.model} · วิธีส่ง ${dg.mode || '-'} · ต่อใหม่ ${dg.restartCount} ครั้ง · ความหน่วงถอดเสียงเฉลี่ย ${dg.lags.length ? (dg.lags.reduce((a, b) => a + b, 0) / dg.lags.length).toFixed(2) : '-'} วินาที · ทิ้งชิ้นเสียง ${dg.dropped}`,
       `คอมเมนต์จากไลฟ์: ช่อง @${euUser()} · ส่งให้บรูม ${eu.count} · ข้าม ${eu.skipped} · ${$('euState').textContent}`,
-      `บรูม (เจมินาย): ${$('gemStats').textContent} · โมเดล ${gemModelId()} · เสียง ${gemVoiceTh(ST.settings.gemVoice)} · เปิดสาย ${gem.opened} ครั้ง · บุคลิก${ST.settings.gemPersona ? 'แก้เอง' : 'แบบเดิม'}`, ''];
+      `บรูม (เจมินาย): ${$('gemStats').textContent} · โมเดล ${gemModelId()} · เสียง ${gemVoiceTh(ST.settings.gemVoice)} · เปิดสาย ${gem.opened} ครั้ง · บุคลิก${ST.settings.gemPersona ? 'แก้เอง' : 'แบบเดิม'}`, ...bkFlagHead(), ''];
     const body = LOG.map(e => `${hhmmss(e.t)}\t${KIND[e.kind] || e.kind}\t${e.msg}`);
     if (LOG_PREV) body.push('', '===== บันทึกรอบก่อนหน้า (ก่อนโหลดหน้าใหม่) =====', LOG_PREV);   // รุ่น 3.0.2
     return head.concat(body).join('\n');
@@ -7467,7 +8084,7 @@ function bindUi(){
   $('btnGemAsk').onclick = gemAsk; $('gemAsk').addEventListener('keydown', e => { if (e.key === 'Enter') gemAsk(); });
   const gemCmt = async () => { const v = $('gemCText').value.trim(); if (!v) return; await ensureAudio(); gemEnsureWarm(); gemEnqueue({kind:'comment', name:$('gemCName').value.trim() || 'ผู้ชม', text:v}); $('gemCText').value = ''; $('gemCText').focus(); };
   $('btnGemCmt').onclick = gemCmt; $('gemCText').addEventListener('keydown', e => { if (e.key === 'Enter') gemCmt(); });
-  $('btnRecTest').textContent = `🧪 ทดสอบการแนะนำ ${REC_TESTS.length} แบบ กับโมเดลจริง (ไม่ออกเสียง)`;   // รุ่น 3.3.0
+  bkTestUi();   // รุ่น 3.5.3: ปุ่มทดสอบของรุ่นรูป
   $('btnRecTest').onclick = () => { recTestRun(); }; $('btnRecTestDl').onclick = recTestDownload;
   const vs = $('gemVoice');
   GEM_VOICES.forEach(([v, d], i) => vs.append(new Option(`${gemVoiceTh(v)} — ${d}${i === 0 ? ' (เสียงเดิม)' : ''}`, v)));
@@ -8277,6 +8894,7 @@ window.__brume = {narrVid, narrVidAll, narrGainDb, narrVoiceLevel, narrVoiceMete
   startMic, refreshDevices, liveEmit, screenOpen, SCENT_WHEEL, get screenWin(){ return screenWin; }, get started(){ return started; },
   game, gameDo, gameCheckComment, gameCmdOf, gameHints, gameHas, GAME_CARDS, gemScentsIn, gemCompose};
 Object.assign(window.__brume, {bk, bkLiveBad, bkNameBad, bkPrep, bkPlanFrom, bkWhy, bkAsk, bkMakeSet, bkHintHear, bkHintShow, bkHintClear, picsRun, bkBadWhy, bkBrandSub, bkHasBrand, bkUgly, bkGenderLine});   // ช่องที่สอง (ไว้ทดสอบ)
+Object.assign(window.__brume, {picsOn, picsEnd, picsTick, hostScentPrep, hostWaitMs, bkPlanText, bkCmtPlanText, bkFlagHead, BK_FLAGS, bkFlag, recPicsOne, recPicsCases, recReadCases, recReadJudge, recTestRun, recReadRun, recTestText, bkLeakHit, bkPriceQ, bkPriceCut, LIVE_TESTS});   // รุ่น 3.5.3 (ไว้ทดสอบ)
 window.__brumeEuClose = euOnClose;   // (ทดสอบ)
 </script>
 </body>
