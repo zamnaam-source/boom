@@ -80,6 +80,19 @@ body.talk #fig{animation:talkbob .9s ease-in-out infinite}
 #win .ans b{color:#fff3cf;font-weight:600}
 #win .spark{position:absolute;width:14px;height:14px;border-radius:50%;background:#ffe08a;opacity:0;pointer-events:none}
 #win.show .spark{animation:spark 1.6s ease-out infinite}
+/* รุ่น 3.2 (พี่สั่ง 23 ธ.ค. 13:40): รายชื่อคนที่พิมพ์ว่าสั่งแล้ว หน้าตาแบบการ์ดผู้ได้รับรางวัล ขึ้นทีละไม่เกิน 5 คน */
+#ord{position:absolute;left:130px;top:300px;width:820px;opacity:0;transform:translateY(-44%) scale(.94);transition:opacity .45s ease,transform .55s cubic-bezier(.2,1.3,.4,1);pointer-events:none;z-index:11}
+#ord.show{opacity:1;transform:translateY(-50%)}
+#ord .card{position:relative;padding:20px 36px 26px;border-radius:38px;background:linear-gradient(160deg,rgba(74,44,18,.96),rgba(40,22,10,.96));border:4px solid #f0cd6e;box-shadow:0 0 0 6px rgba(240,205,110,.18),0 16px 44px rgba(0,0,0,.5)}
+#ord .head{text-align:center;color:#ffe08a;font-weight:600;font-size:40px;letter-spacing:.5px;margin-bottom:6px}
+#ord .row{display:flex;align-items:center;gap:26px;margin-top:10px}
+#ord .ava,#ord .ava0{width:var(--a);height:var(--a);border:5px solid #ffd970;box-sizing:border-box;font-size:calc(var(--a) * .46)}
+#ord .ava{border-radius:50%;object-fit:cover;background:#3a2414;flex:none}
+#ord .who{color:#fbe9b8;font-weight:600;font-size:var(--f);line-height:1.2;padding:.32em 0 .12em;margin:-.32em 0 -.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ord .uid{color:#d9bf86;font-weight:500;font-size:calc(var(--f) * .5);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#oRows.n1{--a:200px;--f:58px}#oRows.n2{--a:150px;--f:50px}#oRows.n3{--a:118px;--f:44px}#oRows.n4{--a:88px;--f:37px}#oRows.n5{--a:70px;--f:31px}
+#ord .spark{position:absolute;width:14px;height:14px;border-radius:50%;background:#ffe08a;opacity:0;pointer-events:none}
+#ord.show .spark{animation:spark 1.6s ease-out infinite}
 @keyframes spark{0%{opacity:0;transform:scale(.2)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.1)}}
 body.debug #stage{outline:2px dashed rgba(255,0,0,.6)}
 /* รุ่น 1.3 (เจ้าของขอ 30 พ.ย. 11:05 "ขอบรอบตัวบูมโปร่ง"): โหมดลิงก์ = เปิดในแหล่งลิงก์ของไลฟ์สตูดิโอ พื้นโปร่งจริง
@@ -204,6 +217,7 @@ body.bkhint #wheel{opacity:.25}
   <div id="bdisc"></div><div id="bring"><div id="bname">บูม</div></div><div id="vcache"></div>
   <div id="gift"><div class="card"><img class="ava" id="gAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="gAva0"></div><div style="min-width:0"><div class="who" id="gWho"></div><div class="uid" id="gUid"></div><div class="thx">ขอบคุณสำหรับของขวัญค่ะ</div><div class="items" id="gItems"></div></div></div></div>
   <div id="win"><div class="card"><div class="head">🏆 ผู้ได้รับรางวัล · ตอบถูกคนแรก</div><div class="row"><img class="ava" id="wAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="wAva0"></div><div style="min-width:0"><div class="who" id="wWho"></div><div class="uid" id="wUid"></div><div class="ans">คำตอบ: <b id="wAns"></b></div></div></div></div></div>
+  <div id="ord"><div class="card"><div class="head" id="oHead"></div><div id="oRows"></div></div></div>
   <div id="bhint"><div class="t" id="bhT"></div><div class="x" id="bhX"></div><div class="s" id="bhS"></div></div>
   <div id="bpic"><img id="bpImg" alt=""><div class="fb"><b id="bpFr"></b><i id="bpTh"></i></div><div class="ct" id="bpCt"></div><div class="ai">ภาพ ai</div></div>
   <div id="bsum"><div class="t" id="bsT"></div><div class="ls" id="bsL"></div></div>
@@ -211,7 +225,7 @@ body.bkhint #wheel{opacity:.25}
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 3.1 · 9 ธ.ค. 2569';   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
+const VERSION = 'จอบูม รุ่น 3.2 · 23 ธ.ค. 2569';   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -571,7 +585,22 @@ function showWinner(w){
   clearTimeout(winTimer);
   winTimer = setTimeout(() => { box.classList.remove('show'); if (giftWait) { const g = giftWait; giftWait = null; setTimeout(() => showGift(g), 600); } }, 12000);
 }
-{ const card = document.querySelector('#win .card');   // ประกายรอบการ์ด
+/* ---------- รุ่น 3.2: รายชื่อคนที่พิมพ์ว่าสั่งแล้ว ---------- */
+let ordTimer = 0;
+function ordOff(){ clearTimeout(ordTimer); document.getElementById('ord').classList.remove('show'); }
+function showOrder(m){
+  const L = (m.rows || []).slice(0, 5), R = document.getElementById('oRows'); if (!L.length) return;
+  document.getElementById('gift').classList.remove('show'); bkPicOff();
+  document.getElementById('oHead').textContent = '🎉 ' + (m.title || 'สั่งแล้ว ขอบคุณค่ะ'); R.textContent = ''; R.className = 'n' + L.length;
+  L.forEach((r, i) => {
+    const el = (tag, cls, id) => { const x = document.createElement(tag); x.className = cls; if (id) x.id = id + i; return x; };
+    const d = el('div', 'row'), im = el('img', 'ava', 'oAva'), ph = el('div', 'ava0', 'oAvb'), g = el('div', ''); im.alt = ''; im.referrerPolicy = 'no-referrer'; g.style.minWidth = 0;
+    g.append(el('div', 'who', 'oWho'), el('div', 'uid', 'oUid')); d.append(im, ph, g); R.append(d);
+    setWho('oWho' + i, 'oUid' + i, r.name, r.uid); setAva('oAva' + i, 'oAvb' + i, r.avatar, r.name);
+  });
+  document.getElementById('ord').classList.add('show'); clearTimeout(ordTimer); ordTimer = setTimeout(ordOff, (+m.dur || 12) * 1000);
+}
+for (const card of document.querySelectorAll('#win .card, #ord .card')) {   // ประกายรอบการ์ด
   for (let i = 0; i < 14; i++) { const s = document.createElement('i'); s.className = 'spark'; const a = i / 14 * Math.PI * 2;
     s.style.left = (50 + 47 * Math.cos(a)) + '%'; s.style.top = (50 + 44 * Math.sin(a)) + '%';
     s.style.setProperty('--dx', (Math.cos(a) * 60).toFixed(0) + 'px'); s.style.setProperty('--dy', (Math.sin(a) * 50).toFixed(0) + 'px');
@@ -694,9 +723,10 @@ function onMsg(m){
   else if (m.type === 'cd') cdShow(m.left, m.sec);   // รุ่น 2.0: นับถอยหลังเกม
   else if (m.type === 'cdoff') cdOff();
   else if (m.type === 'scent') pointScent(m.name, m.fam);   // รุ่นไม่มีคลิป: วงล้อชี้ตระกูลอย่างเดียว (รูปมาทางข่าว pic)
-  else if (m.type === 'pic') bkPic(m);
-  else if (m.type === 'sum') bkSum(m);
-  else if (m.type === 'picoff') bkPicOff();
+  else if (m.type === 'order') showOrder(m);   // รุ่น 3.2
+  else if (m.type === 'pic') { ordOff(); bkPic(m); }
+  else if (m.type === 'sum') { ordOff(); bkSum(m); }
+  else if (m.type === 'picoff') { ordOff(); bkPicOff(); }
   else if (m.type === 'hint') bkHint(m);
   else if (m.type === 'hintoff') bkHintOff();
   else if (m.type === 'cardoff') { hideScentCard(); bkPicOff(); }
@@ -839,7 +869,7 @@ function linkStart(){
   lkShow();
 }
 if (LINK) linkStart();
-window.__brumeScreen = {bkPic, bkSum, bkPicOff, bkHint, bkHintOff, cdShow, cdOff, get cdLeft(){ return cdLast; }, clipTarget, clipSync, clipPauseAt, clipFine, get clipRef(){ return clipRef; }, get clipNat(){ return clipNat; }, get clipHeld(){ return clipHeld; }, clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
+window.__brumeScreen = {showOrder, ordOff, bkPic, bkSum, bkPicOff, bkHint, bkHintOff, cdShow, cdOff, get cdLeft(){ return cdLast; }, clipTarget, clipSync, clipPauseAt, clipFine, get clipRef(){ return clipRef; }, get clipNat(){ return clipNat; }, get clipHeld(){ return clipHeld; }, clipLog, clipKill, clipCache, clipPrefetch, clipRate, clipRateUpdate, setWide, VERSION, LINK, showGift, showWinner, pointScent, showScentCard, hideScentCard, showPic, media, mediaLoad, get spicSlug(){ return spicSlug; }, onMsg, setBg, link, get clipsOn(){ return clipsOn; }, get handled(){ return handled; }, get sparks(){ return sparks; }};
 </script>
 </body>
 </html>
