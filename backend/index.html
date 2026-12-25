@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.9.1</title>
+<title>เครื่องเสียงบรูม รุ่น 3.9.3</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -478,7 +478,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.9.1 · 25 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.9.3 · 25 ธ.ค. 2569';
 /* ==================== รุ่น 3.9.0 ทดลอง (พี่สั่ง 25 ธ.ค. 2569 "ให้ทำไฟล์ทดลองนี้เลย"): สมองใหม่ ====================
    เอไออ่านทั้งประโยค ดูว่าอะไรอยู่บนจอ และเพิ่งคุยเรื่องอะไร แล้วตัดสินว่าจะขึ้นอะไร แทนกฎจับคำ
    โค้ดเหลือ 3 หน้าที่: กรองคำต้องห้ามของติ๊กต็อกก่อนถึงเอไอ · คำสั่งตายตัว (บูมต่อ เกม ระดับเสียง) · ตรวจคำตอบกับข้อมูลกลิ่นจริงก่อนขึ้นจอ
@@ -4824,8 +4824,9 @@ function pcOnRead(it){ it.readAt = performance.now(); const b = it.bk || {}; if 
 function pcDrop(now){ pc.wait = pc.wait.filter(x => { const ok = now - x.t <= BK_PIC_WAIT(); if (!ok) log('skip', `💛 ป้ายคำชมของพี่${x.name} รอเกิน ${Math.round(BK_PIC_WAIT() / 1000)} วินาที — ไม่ขึ้นแล้ว`); return ok; }); }
 function scrNew(){ try { if (link.screenAt && Date.now() - link.screenAt < 30000 && scrVerNum(link.screenVer) >= 3003) return true; return !!(screenWin && !screenWin.closed && screenWin.__brumeScreen && screenWin.__brumeScreen.bkShop); } catch (e) { return false; } }   // มีจอรุ่น 3.3 ต่ออยู่ไหม
 const inScr = [];   // รุ่น 3.9.1: จอบูมที่อยู่ในหน้าหลังบ้านเลย (ไฟล์ทดลอง)
-function inFeed(msg){ for (const w of inScr) try { if (w.__brumeScreen) w.__brumeScreen.onMsg(msg); } catch (e) {} }
-function inShow(m){ const msg = Object.assign({at:Date.now(), sid:'in', seq:++liveSeq}, m); inFeed(msg); screenFeed(msg); }   // ขึ้นเฉพาะจอในเครื่องนี้ ไม่ส่งไปจอเก่าบนเว็บที่ยังแสดงไม่ได้
+const PAN_SEE = /^(?:scent|pic|sum|shop|thx|order|gift|hint|winner|cd)$/;   // รุ่น 3.9.3: ข่าวที่มีอะไรให้ดูบนจอ
+function inFeed(msg, own){ if (!own && !link.screenAt && PAN_SEE.test(msg.type)) panOpen(60); for (const w of inScr) try { if (w.__brumeScreen) w.__brumeScreen.onMsg(msg); } catch (e) {} }
+function inShow(m){ const msg = Object.assign({at:Date.now(), sid:'in', seq:++liveSeq}, m); if (PAN_SEE.test(msg.type)) panOpen((+m.dur || 12) + 4); inFeed(msg, true); screenFeed(msg); }   // ขึ้นเฉพาะจอในเครื่องนี้ ไม่ส่งไปจอเก่าบนเว็บที่ยังแสดงไม่ได้
 function linkOldScr(){ return link.screenAt && Date.now() - link.screenAt < 30000 && scrVerNum(link.screenVer) < 3003 ? scrVerNum(link.screenVer) : 0; }   // จอบนเว็บยังเป็นรุ่นก่อน 3.3
 function cardGo(kind){   // ขึ้นป้าย 1 คน → วินาทีที่ต้องค้างอย่างน้อย · 0 = ไม่ได้ขึ้น
   const x = (kind === 'praise' ? pc.wait : od.wait).shift(); if (!x) return 0;
@@ -10822,6 +10823,9 @@ function panFrame(host){
   const d = f.contentDocument; d.open(); d.write(screenHtml()); d.close();
   try { f.contentWindow.__brumeScreen.setBg('dark'); } catch (e) {} return f.contentWindow;
 }
+/* รุ่น 3.9.3 (25 ธ.ค. 2569): จอในหน้านี้ไม่เปิดค้างแล้ว เพราะกินแรงเครื่องตลอดไลฟ์ · เปิดตอนมีอะไรให้ดู แล้วปิดเอง */
+function panOpen(sec){ const h = $('panMain'); if (!h) return; const t = Date.now() + sec * 1000; if (!(pan.till > t)) { pan.till = t; clearTimeout(pan.off); pan.off = setTimeout(panClose, sec * 1000); } if (!inScr.length) { h.textContent = ''; inScr.push(panFrame(h)); } }
+function panClose(){ clearTimeout(pan.off); pan.till = 0; inScr.length = 0; const h = $('panMain'); if (h) { h.innerHTML = '<div class="panIdle">จอตัวอย่างปิดอยู่ เครื่องจะได้เบาตอนไลฟ์<br>กดดูตัวอย่างทางขวา จอจะเปิดให้เอง</div>'; } }
 function panNow(t, cls){ const e = $('panNow'); if (e) { e.textContent = t; e.style.color = cls || ''; } }
 { const log0 = log; log = (k, m) => { log0(k, m); try { const s = String(m || '');   // บรรทัดใต้จอ: บอกทุกครั้งว่าได้ยินอะไร แล้วทำอะไร
     if (/^👂 (?:ได้ยินชื่อ|พี่พูดต่อ)/.test(s)) panNow(s.replace(/บรูม/, 'บูม').slice(0, 160) + ' … กำลังคิด');
@@ -10846,10 +10850,10 @@ const PAN_SW = [['panV', 'hbVoice', 'สมองใหม่ฟังคำส�
 function panInit(){
   if (ST.settings.lab391 !== 1) { Object.assign(ST.settings, {lab391:1, hbOn:true, hbVoice:true, hbCmt:false, earOn:false}); if (ST.settings.praiseOn === undefined) ST.settings.praiseOn = true; saveState(); }   // ตามผลสอบจริง 25 ธ.ค.: ใช้สมองใหม่ฟังคำสั่งพี่ · รูปตามคอมเมนต์ใช้แบบเดิมที่แม่นกว่า
   const box = document.createElement('section'); box.className = 'card'; box.id = 'panCard'; box.style.cssText = 'grid-column:1/-1';
-  box.innerHTML = `<style>.panScr{width:100%;aspect-ratio:1080/600;border:1px solid #6b5a2a;border-radius:12px;background:#111;display:block}#panTop{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}#panTop .btn{font-size:17px;padding:10px 14px;display:block;width:100%;text-align:left;margin-bottom:7px}#panTop h3{font-size:18px;margin:0 0 8px;color:var(--gold2)}#panNow{font-size:19px;line-height:1.45;margin:10px 0 4px;min-height:54px}#panTop .grp{margin-bottom:14px}#panTop label.opt{display:block;margin-bottom:7px}@media(max-width:820px){#panTop{grid-template-columns:1fr}}</style>
-    <div id="panTop"><div><h3>จอบูม</h3><div id="panMain"></div><div id="panNow">พูดสั่งบูม หรือกดปุ่มทางขวา จอนี้ขึ้นเหมือนจอในไลฟ์</div><div class="small muted" id="panLink"></div></div>
+  box.innerHTML = `<style>.panScr{width:100%;aspect-ratio:1080/600;border:1px solid #6b5a2a;border-radius:12px;background:#111;display:block}.panIdle{border:1px dashed #6b5a2a;border-radius:12px;padding:22px 18px;font-size:17px;line-height:1.6;text-align:center;opacity:.75}#panTop{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}#panTop .btn{font-size:17px;padding:10px 14px;display:block;width:100%;text-align:left;margin-bottom:7px}#panTop h3{font-size:18px;margin:0 0 8px;color:var(--gold2)}#panNow{font-size:19px;line-height:1.45;margin:10px 0 4px;min-height:54px}#panTop .grp{margin-bottom:14px}#panTop label.opt{display:block;margin-bottom:7px}@media(max-width:820px){#panTop{grid-template-columns:1fr}}</style>
+    <div id="panTop"><div><h3>จอบูม</h3><div id="panMain"></div><div id="panNow">พูดสั่งบูม หรือกดปุ่มทางขวา แล้วดูที่จอบูมในไลฟ์สตูดิโอ</div><div class="small muted" id="panLink"></div></div>
     <div><div class="grp"><h3>สั่งแทนการพูด</h3>${PAN_CMD.map((t, i) => `<button class="btn" type="button" data-q="${i}">${t}</button>`).join('')}</div><div class="grp"><h3>ดูตัวอย่าง <small class="muted">คนดูไม่เห็น</small></h3>${PAN_DEMO.map(([t, k]) => `<button class="btn" type="button" data-c="${k}">${t}</button>`).join('')}</div><div class="grp">${PAN_SW.map(([id, , n]) => `<label class="opt"><input type="checkbox" id="${id}"> ${n}</label>`).join('')}</div></div></div>`;
-  $('startCard').after(box); inScr.push(panFrame($('panMain')));
+  $('startCard').after(box); panClose();
   for (const b of box.querySelectorAll('[data-c]')) b.onclick = () => panDemo(b.dataset.c); for (const b of box.querySelectorAll('[data-q]')) b.onclick = () => panCmd(PAN_CMD[+b.dataset.q]);
   for (const [id, k, n] of PAN_SW) { const e = $(id); e.checked = ST.settings[k] !== false; e.onchange = () => { ST.settings[k] = e.checked; saveState(); log('sys', `${e.checked ? 'เปิด' : 'ปิด'}${n}`); }; }
   panLink(); setInterval(panLink, 2000);
