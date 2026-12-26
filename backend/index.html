@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.9.4</title>
+<title>เครื่องเสียงบรูม รุ่น 3.9.5</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -323,6 +323,10 @@ dialog textarea{width:100%;height:190px}
           <div>
             <label class="opt"><input type="checkbox" id="s13Mode"> โหมดเซต: ลูกค้าถามโน้ตหรืออารมณ์แบบไหน บูมตอบเป็นชุด</label>
             <div class="small muted">สั่งด้วยเสียงได้: "บูม เปิดโหมดเซต" · "บูม ปิดโหมดเซต" · "บูม ขอดูชุด 6" · "บูม ชุดต่อไป" · "บูม ขอดูทุกชุด"</div>
+            <label class="opt" style="margin-top:8px"><input type="checkbox" id="s13All"> แนะนำเป็นเซตเสมอ: ทุกครั้งที่บูมต้องเลือกกลิ่นมาแนะนำเอง (ลูกค้าขอ หรือพี่สั่ง "บูม แนะนำกลิ่น…") ขึ้นเป็นเซต 2 มล. แทนกลิ่นเดี่ยว</label>
+            <div class="small muted">ใหม่ รุ่น 3.9.5 · เอ่ยชื่อกลิ่นตรงๆ ยังขึ้นรูปกลิ่นนั้นเหมือนเดิม · ไม่ติ๊ก = แนะนำกลิ่นเดี่ยว 3 กลิ่นแบบรุ่น 3.9.4</div>
+            <label class="opt" style="margin-top:8px"><input type="checkbox" id="rdWait"> รอพี่อ่านอารมณ์กลิ่น: ระหว่างรูปกลิ่นหรือการ์ดเซตอยู่บนจอ บูมยังไม่อ่านคอมเมนต์ลูกค้า จนพี่อ่านจบ พี่เงียบ 4 วินาที หรือรูปลงจอ</label>
+            <div class="small muted">ใหม่ รุ่น 3.9.5 · บูมรู้ว่าพี่กำลังอ่านจากคำที่ตรงกับอารมณ์กลิ่นบนรูป · อยากให้อ่านคอมเมนต์เลย พูด "บูม อ่านคอมเมนต์" · ไม่ติ๊ก = คอมเมนต์เข้ามาบูมอ่านทันทีแบบรุ่น 3.9.4</div>
             <div class="row" style="margin-top:8px"><input type="text" id="s13Q" placeholder="ลองพิมพ์คำถามลูกค้า เช่น อยากได้กลิ่นวานิลลา ไปเซตไหนดีคะ" style="flex:1;min-width:220px"><button class="btn small" id="btnS13Q">ดูว่าบูมเลือกชุดไหน</button><button class="btn small" id="btnS13Go">▶ ลองขึ้นจอ</button></div>
             <div class="small" id="s13A" style="white-space:pre-line"></div>
             <div class="row"><span class="small">รูปกลิ่นละ</span><input type="number" id="s13Pic" min="3" max="120" step="1" style="width:64px"><span class="small">การ์ดบอกชุดก่อนรูป</span><input type="number" id="s13Pre" min="0" max="30" step="1" style="width:64px"><span class="small">การ์ดปิดท้าย</span><input type="number" id="s13End" min="0" max="30" step="1" style="width:64px"><span class="small">วินาที (0 = ไม่ขึ้นการ์ด)</span></div>
@@ -478,7 +482,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.9.4 · 26 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.9.5 · 27 ธ.ค. 2569';
 /* ==================== รุ่น 3.9.0 ทดลอง (พี่สั่ง 25 ธ.ค. 2569 "ให้ทำไฟล์ทดลองนี้เลย"): สมองใหม่ ====================
    เอไออ่านทั้งประโยค ดูว่าอะไรอยู่บนจอ และเพิ่งคุยเรื่องอะไร แล้วตัดสินว่าจะขึ้นอะไร แทนกฎจับคำ
    โค้ดเหลือ 3 หน้าที่: กรองคำต้องห้ามของติ๊กต็อกก่อนถึงเอไอ · คำสั่งตายตัว (บูมต่อ เกม ระดับเสียง) · ตรวจคำตอบกับข้อมูลกลิ่นจริงก่อนขึ้นจอ
@@ -677,8 +681,13 @@ function hbMake(r, it){   // คำตัดสิน → ของที่ข�
   const L = s13List(), get = n => L.find(S => S.no === n); let set = null;
   if (r.act === 'scents') set = bkMakeSet(it, scentAskQ(it.text) ? {type:'ask', cards:r.scents.slice(), q:String(it.text || '')} : {type:'named', cards:r.scents.slice()});   // ถามว่าหวานไหม ใส่ไปทำงานได้ไหม → รูปกลิ่น แล้วการ์ดคำตอบจากข้อมูลร้าน
   else if (r.act === 'pick') {
-    set = bkMakeSet(it, {type:'style', cards:r.scents.slice(), hint:'', src:String(it.text || ''), g:hbSexWhy(r, it), pools:r.sex === 'u' ? ['u'] : r.sex ? [r.sex, 'u'] : ['u']});
-    if (set && r.notes.length) { const D = new Map(recData().map(x => [x.card, x])), ls = set.cards.map(c => { const h = hbNoteHit(D.get(c), r.notes).nm; return h.length ? `${c} มีโน้ต ${h.slice(0, 3).join(' ')}` : ''; }); if (!set.sum) set.sum = {title:`ทำไมแนะนำ ${set.cards.length} กลิ่นนี้`, lines:[], kind:'why'}; set.sum.lines = [...ls.map((x, i) => bkClean(x) || set.sum.lines[i]).filter(Boolean), ...set.sum.lines.slice(ls.length)]; }
+    const p0 = {type:'style', cards:r.scents.slice(), hint:'', src:String(it.text || ''), g:hbSexWhy(r, it), pools:r.sex === 'u' ? ['u'] : r.sex ? [r.sex, 'u'] : ['u']};
+    let sw = null; const big = bkIsBig(it.text), all = r.scents.length > 1 && s13AllOn(it) && !(big && it.kind !== 'comment');   // รุ่น 3.9.5: สมองใหม่เลือกมาหลายกลิ่น = แนะนำ → ขึ้นเป็นเซตแทน · กลิ่นเดียว = พี่เอ่ยชื่อกลิ่นนั้น ขึ้นรูปเดิม
+    if (all && !big) try { sw = s13Swap(it, p0, it.kind === 'host' ? hbTail(it.text) : it.text); } catch (e) { log('err', 'เปลี่ยนคำแนะนำเป็นเซตไม่ได้ ขึ้นกลิ่นเดี่ยวแบบเดิมแทน: ' + e.message); }
+    if (sw) { sw.via = 'แนะนำเป็นเซต'; set = s13Make(it, sw); log('sys', `🧴 แนะนำเป็นเซตแทนกลิ่นเดี่ยว: ${s13Say(sw)} · สมองใหม่เลือกไว้ ${r.scents.join(' · ')}`); }
+    else if (all && it.kind === 'comment') { log('sys', big ? `📖 คอมเมนต์ของพี่${it.name || 'ผู้ชม'} ถามถึงขวดใหญ่ แต่ไลฟ์ขายเป็นเซต 2 มล. — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (พี่ตอบเอง)` : `📖 คอมเมนต์ของพี่${it.name || 'ผู้ชม'} ขอให้แนะนำ แต่ไม่มีเซตไหนมีกลิ่นที่ตรง — บูมอ่านอย่างเดียว พี่ตอบเอง`); return null; }
+    else set = bkMakeSet(it, p0);
+    if (set && !set.set13 && r.notes.length) { const D = new Map(recData().map(x => [x.card, x])), ls = set.cards.map(c => { const h = hbNoteHit(D.get(c), r.notes).nm; return h.length ? `${c} มีโน้ต ${h.slice(0, 3).join(' ')}` : ''; }); if (!set.sum) set.sum = {title:`ทำไมแนะนำ ${set.cards.length} กลิ่นนี้`, lines:[], kind:'why'}; set.sum.lines = [...ls.map((x, i) => bkClean(x) || set.sum.lines[i]).filter(Boolean), ...set.sum.lines.slice(ls.length)]; }
   } else {
     let p = null;
     if (r.act === 'where' && r.scents.length > 1) {   // รุ่น 3.9.4: ถามเลขชุดของหลายกลิ่นพร้อมกัน
@@ -1421,6 +1430,115 @@ function s13Busy(set){   // คิวไม่ให้ยาว: ชุดเ�
   if (on && on.key === set.key) return 'ชุดนี้อยู่บนจอแล้ว'; if (W.some(x => x.key === set.key)) return 'ชุดนี้รอขึ้นจออยู่แล้ว';
   return W.length >= s13.waitMax ? `มีเซตรอขึ้นจอ ${W.length} ชุดแล้ว` : '';
 }
+/* ---------- รุ่น 3.9.5 (พี่สั่ง 26 ธ.ค. 2569 23:06) ข้อ 1: แนะนำเป็นเซต ----------
+   ไลฟ์ไม่ขายขวด 30 มล. แล้ว → ทุกครั้งที่บูมต้องเลือกกลิ่นมาแนะนำเอง (ลูกค้าขอ หรือพี่สั่ง บูมแนะนำกลิ่น…) ขึ้นเป็นเซต 2 มล. แทนกลิ่นเดี่ยว
+   เปลี่ยนเฉพาะของที่ขึ้นจอ: จะแนะนำหรือไม่แนะนำ ยังตัดสินด้วยกฎเดิมทุกข้อ · เอ่ยชื่อกลิ่นตรงๆ ยังขึ้นรูปกลิ่นนั้น (รูปบอกเลขชุดอยู่แล้ว)
+   เลือกชุด: บอกโน้ต อารมณ์ หรือโอกาส = ตัวเลือกชุดตัวเดิม (s13Plan ตัวเดียวกับตอนลูกค้าพิมพ์คำว่าเซต) · นอกนั้น = ชุดที่มีกลิ่นที่กฎเดิมเลือกไว้มากที่สุด
+   ปิดได้ที่ช่อง แนะนำเป็นเซตเสมอ (ค่าใหม่ settings.s13All ไม่แตะค่าเดิมตัวไหน) · ปุ่มทดสอบกลิ่นเดี่ยวในหน้า (uid ขึ้นต้น rt-) กับชุดคอมเมนต์คืน 22 ธ.ค. ยังตรวจกฎเดิมแบบเดิม */
+const S13_SWAP_T = new Set(['like', 'notes', 'style', 'gen', 'mood']);
+function s13AllOn(it){ return ST.settings.s13All !== false && !ST.settings.s13Off && !s13AllOn.off && !(it && /^rt-/.test(String(it.uid || ''))) && s13List().length > 0; }
+function hbTail(text){ const k0 = hostCmdNorm(text), M = [...k0.matchAll(new RegExp(HC_NAME_RX.source, 'g'))].pop(), t = M ? k0.slice(M.index + M[0].length) : k0; return t.length >= 4 ? t : k0; }   // ท่อนหลังชื่อบูมครั้งสุดท้าย (แบบเดียวกับ hbSane)
+function s13Swap(it, plan, raw){   // แผนกลิ่นเดี่ยวที่บูมเลือกเอง → แผนเซต · null = ไม่มีชุดไหนมีกลิ่นพวกนี้
+  const L = s13List(), text = String(raw == null ? it.text || '' : raw), s = s13Txt(text), k = it.kind === 'host' ? hostCmdNorm(s) : s.replace(/\s+/g, ''), C = s13Crit(text, k), it2 = Object.assign({}, it, {text}), G = s13Sex(it2), cards = (plan.cards || []).slice(0, 3);
+  if (plan.type === 'gen') return s13Find(G.g);   // บอกแค่เพศ ไม่บอกแนว → ชุดรวม 4 แนวของเพศนั้น (ทางเดียวกับโหมดเซต)
+  if (plan.type !== 'like' && C.any) {   // บอกโน้ต อารมณ์ หรือโอกาส → ตัวเลือกชุดตัวเดิม · ไม่รับคำตอบแบบรายชื่อชุดหรือชุดรวม 4 แนว (แปลว่าไม่มีชุดที่ตรง ไปดูชุดที่มีกลิ่นที่กฎเดิมเลือกไว้แทน)
+    const p = s13Plan(it2, s, k, s13Ev(s, k), C, it.kind === 'host');
+    if (p && p.mode !== 'list' && !(p.mode === 'one' && !p.C && /^แนะนำ/.test(p.head || '') && !/^มี/.test(p.why || ''))) return p;
+  }
+  const pool = G.g === 'u' ? L.filter(S => S.sex === 'u') : G.g ? L.filter(S => S.sex === G.g || S.sex === 'u') : L;
+  const rank = A => A.map(S => { const hit = cards.filter(c => S.cards.includes(c)); return {S, hit, v:hit.reduce((p, c) => p + 3 - cards.indexOf(c), 0), sc:C.any && hit.length ? s13Score(S, C).tot : 0}; }).filter(x => x.hit.length).sort((a, b) => b.hit.length - a.hit.length || b.v - a.v || b.sc - a.sc || a.S.no - b.S.no);
+  const X = rank(pool)[0] || rank(L.filter(S => !pool.includes(S)))[0]; if (!X) return null;
+  const S = X.S, n = X.hit.length, why = plan.type === 'like' && plan.liked ? `แนวใกล้กับ ${plan.liked}${n > 1 ? ` ${n} ใน ${S.cards.length} กลิ่น` : ''}` : n > 1 ? `ตรงกับที่ขอ ${n} ใน ${S.cards.length} กลิ่น` : `มี ${X.hit[0]} ที่ตรงกับที่ขอ`;
+  return s13One(S, {head:'แนะนำ' + s13Title(S), why, order:[...X.hit, ...S.cards.filter(c => !X.hit.includes(c))]});
+}
+function s13SwapCmt(it, b, wn){   // คอมเมนต์: กฎเดิมเลือกกลิ่นเดี่ยวไว้ → ขึ้นเป็นเซตแทน · ไม่มีชุดที่ตรง = บูมอ่านอย่างเดียว (ไม่ขึ้นกลิ่นที่ไลฟ์ไม่ได้ขาย)
+  const p = b.plan; if (!p || !S13_SWAP_T.has(p.type) || !s13AllOn(it)) return;
+  if (b.big || bkIsBig(it.text)) { b.plan = null; log('sys', `📖 คอมเมนต์ของพี่${wn} ถามถึงขวดใหญ่ แต่ไลฟ์ขายเป็นเซต 2 มล. — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (พี่ตอบเอง)`); return; }   // เซตตอบคำถามขวดใหญ่ไม่ได้ และกลิ่นเดี่ยวไลฟ์ไม่ได้ขายแล้ว
+  try {
+    const q = s13Swap(it, p);
+    if (q) { q.via = 'แนะนำเป็นเซต'; b.plan = q; log('sys', `🧴 พี่${wn} ขอให้แนะนำ → ขึ้นเป็นเซตแทนกลิ่นเดี่ยว: ${s13Say(q)} · กฎเดิมเลือกไว้ ${p.cards.join(' · ')}`); }
+    else { b.plan = null; bkFlag('set', `ขอให้แนะนำ แต่ไม่มีเซตที่มีกลิ่นที่ตรง (${p.cards.join(' · ')}): "${String(it.text || '').slice(0, 80)}"`); log('sys', `📖 คอมเมนต์ของพี่${wn} ขอให้แนะนำ แต่ไม่มีเซตไหนมีกลิ่นที่ตรง — บูมอ่านอย่างเดียว พี่ตอบเอง`); }
+  } catch (e) { log('err', 'เปลี่ยนคำแนะนำเป็นเซตไม่ได้ ขึ้นกลิ่นเดี่ยวแบบเดิมแทน: ' + e.message); }
+}
+/* ---------- รุ่น 3.9.5 ข้อ 2: รูปกลิ่นหรือการ์ดเซตอยู่บนจอ → บูมรอพี่อ่านก่อน ยังไม่อ่านคอมเมนต์ลูกค้า ----------
+   เดิม (ตั้งแต่รุ่น 3.0.7) คอมเมนต์เข้ามาบูมอ่านทันที แม้พี่กำลังอ่านอารมณ์กลิ่นบนรูปอยู่
+   บูมรู้ว่าพี่กำลังอ่าน: คำที่ไมค์ได้ยิน (ตัดเสียงบูมแล้ว) ตรงกับอารมณ์กลิ่นบนรูปใบนั้นติดกัน 12 ตัวอักษรขึ้นไป
+     (เลข 12 มาจากบันทึกไลฟ์คืน 25 ธ.ค.: ท่อนที่พี่อ่านจริงตรงยาวเกิน 12 ตัวแทบทุกท่อน คำพูดทั่วไปตรงถึง 12 ตัวแค่ 0.05% · 10 ตัวไม่พอ เพราะ "คุณคือความ" ขึ้นต้นบรรทัดสุดท้ายของหลายกลิ่น)
+   อ่านคอมเมนต์ต่อเมื่อ 1) ได้ยินบรรทัดสุดท้ายของอารมณ์กลิ่น แล้วพี่หยุดพูด 1.2 วินาที  2) พี่เงียบ 4 วินาที (กำลังอ่านค้างอยู่ = 6 วินาที)  3) รูปลงจอ
+   รูปหรือการ์ดใบใหม่ขึ้น รอพี่อย่างน้อย 6 วินาที (คืน 25 ธ.ค. พี่เริ่มอ่านบรรทัดแรกหลังรูปขึ้น 1 ถึง 16 วินาที)
+   ไม่แตะ: คำสั่งและคำถามของพี่ ของขวัญ ป้ายขอบคุณ รูปหน้าร้าน การ์ดถามชื่อ คอมเมนต์ที่บูมกำลังอ่านอยู่ และเสียงทุกอย่าง · ปิดได้ที่ช่อง รอพี่อ่านอารมณ์กลิ่น (ค่าใหม่ settings.rdWait) */
+const RD_DEF = {look:6, quiet:4, mid:6, end:1.2, min:12}, rd = {wait:null};
+const rdSec = k => { const t = (window.__BRUME_RD || {})[k]; return t != null && isFinite(+t) ? +t : RD_DEF[k]; };
+function rdOn(){ return ST.settings.rdWait !== false; }
+/* รูปกลิ่นที่ขึ้นจอจริงคือรูป 16:9 ในโฟลเดอร์ basket/notes · 11 กลิ่นข้างล่าง (กลิ่นที่ใช้ได้ทั้งชายหญิง) ข้อความอารมณ์บนรูป 16:9 ถูกเขียนใหม่ ไม่ตรงกับข้อมูลกลิ่นในหน้านี้
+   จดตามที่อ่านจากรูปจริงทีละใบเมื่อ 27 ธ.ค. 2569 (อีก 40 กลิ่นตรวจแล้วตรงกันทุกบรรทัด) · บูมฟังได้ทั้งสองแบบ · เปลี่ยนรูปกลิ่นเมื่อไหร่ ให้แก้ข้อความตรงนี้ด้วย */
+const RD_ALT = {
+  'allegresse':'ความสุขแตกพราย ตั้งแต่เสียงเพลงแรกดังขึ้น / หัวใจพองโต เหมือนดอกไม้ที่เพิ่งบานรับแสง / ดึกแค่ไหน ใจก็ยังอยากเต้นรำต่อ / ความสุขไม่ต้องมีเหตุผล แค่ได้เป็นตัวเอง',
+  'ame-ambree':'หวานเข้มชวนหลงใหล ตั้งแต่ลมหายใจแรก / ลึกซึ้งเหมือนเพลงเก่า ที่ฟังเมื่อไหร่ก็คิดถึง / อบอุ่นนุ่มลึก เหมือนแสงสีอำพันในค่ำคืนเงียบ / คุณคือจิตวิญญาณเก่าแก่ ในร่างที่ทันสมัย',
+  'ame-de-soie':'สดชื่นเหมือนลมเย็น หลังวันที่ยาวนาน / อ่อนโยนละมุน เหมือนแสงสุดท้ายของวัน / ยิ่งค่ำ ยิ่งสงบ ยิ่งอยากอยู่กับช่วงเวลานี้ / คุณคือค่ำคืน ที่ทำให้ใจได้พัก',
+  'chocobombe':'หวานระเบิดความสุข ตั้งแต่คำแรกที่ได้ลิ้มลอง / เข้มข้นละลายใจ เหมือนของหวานชิ้นโปรดที่แตกออก / ยิ่งใกล้ ยิ่งยิ้มกว้าง จนลืมเรื่องเหนื่อยทั้งวัน / คุณคือความสุข ที่ระเบิดออกมาจากข้างใน',
+  'hibiscus':'สดชื่นเหมือนสวนดอกชบา หลังฝนเพิ่งหยุด / สีสันสดใส ทำให้หัวใจเบ่งบานตามไปด้วย / ยิ่งอยู่ใกล้ ยิ่งสบายใจ เหมือนได้หายใจลึกๆ / คุณคือดอกไม้ ที่ทำให้วันธรรมดาสดใส',
+  'iris-nuage':'ฟ้าหลังฝนสดใส เหมือนใจที่เพิ่งโล่งเบา / นุ่มนวลเหมือนก้อนเมฆ ที่ลอยผ่านความทรงจำ / ยิ่งใกล้ ยิ่งละมุน เหมือนได้ลอยอยู่บนปุยเมฆ / คุณคือความทรงจำ ที่ดีที่สุดของใครบางคน',
+  'journal':'ใสเย็นเหมือนสายฝน ที่ชวนให้เปิดหน้าแรก / อ่อนโยนเหมือนถ้อยคำ ที่เขียนจากหัวใจ / ยิ่งพลิกอ่าน ยิ่งลึกซึ้ง ยิ่งอยากรู้หน้าต่อไป / คุณคือบันทึก ที่ใครได้อ่านก็จำไม่ลืม',
+  'lys-blanc':'ขาวบริสุทธิ์ เหมือนดอกไม้ที่บานรับแสงเย็น / สง่างามอย่างสงบ ทุกครั้งที่สายลมพัดผ่าน / ยิ่งค่ำ ยิ่งงดงาม ยิ่งยากจะลืม / คุณคือความบริสุทธิ์ ที่งดงามอย่างเรียบง่าย',
+  'safran-sucre':'หวานเข้มชวนลิ้มลอง เหมือนน้ำตาลไหม้ใต้แสงโคม / มีเสน่ห์แปลกใหม่ เหมือนตลาดเก่าที่ชวนค้นหา / ล้ำค่าเหมือนเส้นทองสีแดง ที่เก็บได้ทีละเส้น / คุณคือความหวานล้ำค่า ที่หาไม่ได้ง่ายๆ',
+  'santal-noble':'สะอาดคมอย่างมีระดับ ตั้งแต่แรกสัมผัส / สงบนิ่งเหมือนป่าไม้หอม ยามแสงเย็นลอดผ่าน / ยิ่งลึก ยิ่งนุ่ม ยิ่งน่าค้นหา / ความสง่างาม อยู่ในทุกก้าวของคุณ',
+  'vanilla-vip':'หวานนุ่มละมุน ตั้งแต่แรกที่ก้าวเข้ามา / หรูหรา เหมือนห้องรับรองที่รอคุณคนเดียว / ยิ่งค่ำ ยิ่งนุ่มลึก จนใครก็อยากอยู่ใกล้ / คุณคือความหวาน ระดับวีไอพี'};
+function rdLines(card){   // อารมณ์กลิ่น 4 บรรทัดบนรูป (ตัดช่องว่างกับเครื่องหมาย) · แต่ละบรรทัดมีได้ 2 แบบ: ตามข้อมูลกลิ่นในหน้านี้ และตามรูป 16:9
+  if (!rdLines.m) { const M = rdLines.m = new Map(); for (const l of SCENT_KB_BASE.split('\n')) { const m = /\[การ์ด: ([^\]]+)\]/.exec(l); if (!m || !l.startsWith('- ')) continue; const p = l.split('|').map(x => x.trim()).filter(x => x.includes(' / ')).pop() || ''; M.set(m[1].trim(), p.split(' / ').filter(x => !/^\s*ผลทดสอบ/.test(x)).map(bkHintKey).filter(x => x.length >= 6).slice(0, 4)); } }
+  const kb = rdLines.m.get(card) || [], a = RD_ALT[bkSlug(card)], alt = a ? a.split(' / ').map(bkHintKey) : [];
+  return kb.length ? kb.map((l, i) => alt[i] && alt[i] !== l ? [l, alt[i]] : [l]) : alt.map(l => [l]);
+}
+function rdLcs(a, b){   // จำนวนตัวอักษรที่ตรงกันติดกันยาวที่สุด
+  let best = 0, prev = new Uint16Array(b.length + 1), cur = new Uint16Array(b.length + 1);
+  for (let i = 1; i <= a.length; i++) { const ch = a[i - 1]; for (let j = 1; j <= b.length; j++) { const v = cur[j] = ch === b[j - 1] ? prev[j - 1] + 1 : 0; if (v > best) best = v; } const t = prev; prev = cur; cur = t; }
+  return best;
+}
+function rdStep(c, s){   // รูปหรือการ์ดใบใหม่ขึ้นจอ → เริ่มนับและเริ่มฟังใหม่
+  try {
+    const it = c.item; if (!it || it.order || it.shop || it.ask || s.k === 'order' || s.k === 'shop') { c.rd = null; return; }
+    const lines = s.k === 'pic' ? rdLines(s.n) : [], early = lines.slice(0, -1).flat();   // บรรทัดสุดท้าย: ต้องตรงยาวกว่าส่วนที่ซ้ำกับบรรทัดก่อนหน้า กันเข้าใจผิดว่าอ่านจบ
+    const last = (lines[lines.length - 1] || []).map(t => ({t, need:Math.min(t.length, Math.max(rdSec('min'), (early.length ? Math.max(...early.map(l => rdLcs(t, l))) : 0) + 3))}));
+    c.rd = {k:s.k, card:s.k === 'pic' ? s.n : '', at:performance.now(), lines, last, segs:new Map(), on:false, done:false};
+  } catch (e) { c.rd = null; }
+}
+function rdHear(t){   // คำที่พี่พูด ตรงกับอารมณ์กลิ่นของรูปบนจอไหม
+  try {
+    const c = bk.cur, R = c && !c.finished ? c.rd : null; if (!R || !R.lines.length || R.done || !t || !t.text || (t.engine !== 'dg' && t.engine !== 'br') || !rdOn()) return;
+    R.segs.set(t.segId == null ? 'x' + R.segs.size : t.segId, bkHintKey(t.text)); if (R.segs.size > 30) R.segs.delete(R.segs.keys().next().value);
+    const h = [...R.segs.values()].join('').slice(-500), n = R.lines.map(V => Math.max(...V.map(l => rdLcs(l, h)))), tot = n.reduce((p, x) => p + x, 0);
+    if (!R.on && Math.max(...n) >= rdSec('min')) R.on = true;
+    // อ่านจบ = ได้ยินบรรทัดสุดท้าย หลังจากได้ยินบรรทัดก่อนหน้าของรูปใบนี้แล้ว · หรือได้ยินบรรทัดสุดท้ายเกือบทั้งบรรทัด (กันคำท้ายของรูปใบก่อน เช่น "คุณคือความ…" ที่หลายกลิ่นใช้เหมือนกัน)
+    if (R.on && R.last.some(x => { const v = rdLcs(x.t, h); return v >= x.t.length * 0.7 || (v >= x.need && n.slice(0, -1).some(q => q >= rdSec('min'))); })) R.done = true;
+    if (R.on && R.freed && !R.fl && tot >= R.freedTot + 8) { R.fl = true; bkFlag('read', `บูมเริ่มอ่านคอมเมนต์ตอนพี่เงียบ แต่พี่กลับมาอ่านอารมณ์กลิ่น ${R.card} ต่อ — เกณฑ์เงียบ ${R.freedOn ? rdSec('mid') : rdSec('quiet')} วินาทีอาจสั้นไป`); }   // จดไว้ให้ปรับเกณฑ์จากไลฟ์จริง
+    R.tot = tot;
+  } catch (e) {}
+}
+function rdHold(now){   // '' = อ่านคอมเมนต์ได้ · อย่างอื่น = เหตุที่ยังรอ
+  const c = bk.cur, R = c && !c.finished ? c.rd : null; if (!R || !rdOn()) return '';
+  const q = gemOwnerQuiet(now);
+  if (R.done) return q < rdSec('end') * 1000 ? 'end' : '';
+  if (R.on) return q < rdSec('mid') * 1000 ? 'read' : '';
+  if (now - R.at < rdSec('look') * 1000) return 'look';
+  return q < rdSec('quiet') * 1000 ? 'talk' : '';
+}
+function rdGate(now){   // true = คอมเมนต์รอก่อน
+  const w = rdHold(now), W = rd.wait;
+  if (!w) { if (W) rdFree(); return false; }
+  const R = bk.cur.rd;
+  if (!W) { rd.wait = {t:now, last:now, card:R.card, read:R.on}; gemStatus(); return true; }
+  const dt = Math.min(1000, Math.max(0, now - W.last)); for (const x of gem.queue) if (x.kind === 'comment') x.rdMs = (x.rdMs || 0) + dt;   // เวลาที่รอเพราะพี่อ่าน ไม่นับเป็นคอมเมนต์ค้างนาน
+  W.last = now; if (R.card) W.card = R.card; if (R.on && !W.read) { W.read = true; gemStatus(); }
+  return true;
+}
+function rdFree(){
+  const W = rd.wait; if (!W) return; rd.wait = null;
+  const c = bk.cur, R = c && !c.finished ? c.rd : null, sec = (W.last - W.t) / 1000, n = gem.queue.filter(x => x.kind === 'comment').length;
+  const why = !rdOn() ? 'พี่ปิดการรอ' : !c || c.finished ? 'รูปลงจอแล้ว' : !R ? 'ป้ายอื่นขึ้นแทน' : R.done ? 'ได้ยินพี่อ่านถึงบรรทัดสุดท้ายแล้ว' : R.on ? `พี่อ่านค้างแล้วเงียบ ${rdSec('mid')} วินาที` : `พี่เงียบ ${rdSec('quiet')} วินาที`;
+  if (R && !R.done && rdOn()) { R.freed = true; R.freedTot = R.tot || 0; R.freedOn = R.on; }
+  if (sec >= 1) log('sys', `📖 คอมเมนต์รอพี่อ่าน${W.card ? 'อารมณ์กลิ่น ' + W.card : 'การ์ดบนจอ'} ${sec.toFixed(1)} วินาที${W.read ? ' (บูมได้ยินว่าพี่กำลังอ่าน)' : ''} — อ่านต่อ ${n} อัน เพราะ${why}`);
+  gemStatus();
+}
 function s13Say(plan){ return plan.mode === 'one' ? `${s13Title(plan.S)}${plan.why ? ' (' + plan.why + ')' : ''}${plan.alt ? ' · ' + plan.alt : ''}` : plan.label; }
 function s13Hear(text){   // พี่กำลังพูดเรื่องเซตหรือเปล่า
   if (!s13List().length || mxEcho(text)) return;
@@ -1440,7 +1558,14 @@ function s13Voice(t){   // บูม เปิดโหมดเซต · บู
   return true;
 }
 function s13Chip(){ const c = $('s13Chip'), m = $('s13Mode'); if (c) c.style.display = ST.settings.s13Mode ? '' : 'none'; if (m) m.checked = !!ST.settings.s13Mode; }
-function s13Try(text){ const h = s13Hit({kind:'comment', name:'ทดลอง', uid:'s13try' + Math.random(), text}); return {h, msg:!h ? 'ไม่ใช่คำถามเรื่องเซต บูมทำแบบเดิม' : h.none ? `บูมอ่านคอมเมนต์อย่างเดียว พี่ตอบเอง (${h.why})` : (h.plan.mode === 'one' ? `${s13Title(h.plan.S)}\nเหตุผลบนการ์ด: ${h.plan.why}\nลำดับรูป: ${h.plan.order.join(' · ')}${h.plan.alt ? '\nการ์ดปิดท้าย: ' + h.plan.alt : ''}` : `ขึ้นการ์ด: ${h.plan.label}`)}; }
+function s13Try(text){
+  let h = s13Hit({kind:'comment', name:'ทดลอง', uid:'s13try' + Math.random(), text}), sw = '';
+  if (!h && s13AllOn()) {   // รุ่น 3.9.5: ไม่ได้พิมพ์คำว่าเซต → ลองทางเดียวกับคอมเมนต์จริง (ไม่ลงบันทึก ไม่จำ) ว่าบูมจะขึ้นเซตไหน
+    const l0 = log, nf = BK_FLAGS.length, it = {kind:'comment', name:'ทดลอง', uid:'s13try' + Math.random(), text:sttFix(text)};
+    try { log = () => {}; const b = bkPrep(it); if (b && b.plan && b.plan.type === 'set13') { h = {plan:b.plan, via:'แนะนำเป็นเซต'}; sw = 'ลูกค้าไม่ได้พิมพ์คำว่าเซต แต่ขอให้แนะนำ → บูมขึ้นเป็นเซต\n'; } } catch (e) {} finally { log = l0; BK_FLAGS.length = nf; bkMem.delete(gemCustKey(it)); }
+  }
+  return {h, msg:sw + (!h ? 'ไม่ใช่คำถามเรื่องเซต และไม่ได้ขอให้แนะนำ บูมทำแบบเดิม' : h.none ? `บูมอ่านคอมเมนต์อย่างเดียว พี่ตอบเอง (${h.why})` : (h.plan.mode === 'one' ? `${s13Title(h.plan.S)}\nเหตุผลบนการ์ด: ${h.plan.why}\nลำดับรูป: ${h.plan.order.join(' · ')}${h.plan.alt ? '\nการ์ดปิดท้าย: ' + h.plan.alt : ''}` : `ขึ้นการ์ด: ${h.plan.label}`))};
+}
 function s13Ui(){
   const ta = $('s13Txt'), info = $('s13Info'); if (!ta) return;
   const show = L => { info.textContent = L.map(S => `${S.bad.length || !S.cards.length ? '⚠️' : '✓'} ${s13Title(S)} (${S13_SEXN[S.sex]}): ${S.cards.join(' · ') || '-'}${S.bad.length ? ' · ไม่รู้จักชื่อ: ' + S.bad.join(', ') : ''}`).join('\n') + (L.some(S => S.bad.length || !S.cards.length) ? '\nมีชื่อที่บูมไม่รู้จัก แก้ก่อนแล้วค่อยกดบันทึก' : ''); };
@@ -1448,6 +1573,9 @@ function s13Ui(){
   $('btnS13').onclick = () => { const v = ta.value.trim(), L = s13Parse(v); show(L); if (!L.length || L.some(S => S.bad.length || !S.cards.length)) { info.textContent += '\n❌ ยังไม่บันทึก บูมใช้รายชื่อเดิมต่อ'; return; } ST.settings.s13Txt = v === S13_DEF ? '' : v; saveState(); info.textContent += '\n✅ บันทึกแล้ว'; log('sys', `🧴 บันทึกเซต 2 มล. ใช้ได้ ${s13List().length} ชุด`); };
   $('btnS13Def').onclick = () => { ta.value = S13_DEF; $('btnS13').onclick(); };
   $('s13Mode').onchange = e => s13SetMode(e.target.checked, 'กดที่หน้าหลังบ้าน'); $('s13Chip').onclick = () => s13SetMode(false, 'กดที่ป้ายด้านบน');
+  { const a = $('s13All'), w = $('rdWait');   // รุ่น 3.9.5: ค่าใหม่ 2 ตัว · ยังไม่เคยตั้ง = เปิด · ไม่แตะค่าเดิมตัวอื่น
+    if (a) { a.checked = ST.settings.s13All !== false; a.onchange = () => { ST.settings.s13All = a.checked; saveState(); log('sys', a.checked ? '🧴 เปิด แนะนำเป็นเซตเสมอ — บูมเลือกกลิ่นมาแนะนำเมื่อไหร่ ขึ้นเป็นเซต 2 มล.' : '🧴 ปิด แนะนำเป็นเซตเสมอ — กลับไปแนะนำกลิ่นเดี่ยวแบบรุ่น 3.9.4'); }; }
+    if (w) { w.checked = ST.settings.rdWait !== false; w.onchange = () => { ST.settings.rdWait = w.checked; saveState(); log('sys', w.checked ? '📖 เปิด รอพี่อ่านอารมณ์กลิ่น — รูปกลิ่นอยู่บนจอ บูมยังไม่อ่านคอมเมนต์จนพี่อ่านจบ พี่เงียบ หรือรูปลง' : '📖 ปิด รอพี่อ่านอารมณ์กลิ่น — คอมเมนต์เข้ามาบูมอ่านทันทีแบบรุ่น 3.9.4'); gemTick(true); }; } }
   for (const [k, lo, hi] of [['pic', 3, 120], ['pre', 0, 30], ['end', 0, 30]]) { const el = $(S13_SECK[k]); el.value = s13Sec(k); el.onchange = () => { const v = el.value.trim() === '' || !isFinite(+el.value) ? S13_SEC[k] : Math.max(lo, Math.min(hi, +el.value)); el.value = v; ST.settings[S13_SECK[k]] = v; saveState(); }; }
   const go = screen => { const q = $('s13Q').value.trim(); if (!q) return; const r = s13Try(q); $('s13A').textContent = r.msg; if (screen && r.h && r.h.plan) picsRun(s13Make({kind:'host', text:q}, r.h.plan)); };
   $('btnS13Q').onclick = () => go(false); $('btnS13Go').onclick = () => go(true); $('s13Q').onkeydown = e => { if (e.key === 'Enter') go(false); };
@@ -1562,6 +1690,7 @@ function bkPlanOf(it, b, own){   // วางแผนรูปของคอ�
     }
   } catch (e) { log('err', 'วางแผนรูปโน้ตกลิ่นไม่ได้: ' + e.message); }
   finally { it.text = keep; }
+  s13SwapCmt(it, b, wn);   // รุ่น 3.9.5: บูมเลือกกลิ่นเดี่ยวไว้ → ขึ้นเป็นเซตแทน
   return b;
 }
 function bkSlug(n){ const ci = nvCardInfo(n); return ci && ci.slug ? ci.slug : ''; }
@@ -1732,6 +1861,10 @@ function bkHostRun(item){   // พี่สั่ง บูมแนะนำก
   try { gemHostHint(item); } catch (e) { log('err', 'อ่านคำสั่งพี่ไม่ได้: ' + e.message); }
   const cu = recHostCust(t);
   const plan = bkPlanFrom(item, new Set([...(cu ? cu.recs : []), ...(item.negNames || [])]), 'host');
+  if (plan && S13_SWAP_T.has(plan.type) && s13AllOn(item) && !bkIsBig(t)) {   // รุ่น 3.9.5: บูมเลือกกลิ่นเอง → ขึ้นเป็นเซตแทน · ไม่มีชุดที่ตรง = ขึ้นกลิ่นเดี่ยวแบบเดิม
+    let sw = null; try { sw = s13Swap(item, plan, hbTail(t)); } catch (e) { log('err', 'เปลี่ยนคำแนะนำเป็นเซตไม่ได้ ขึ้นกลิ่นเดี่ยวแบบเดิมแทน: ' + e.message); }
+    if (sw) { sw.via = 'แนะนำเป็นเซต'; const set = s13Make(item, sw); item.outDone = true; set.hostItem = item; set.srcText = item.heardText || t; try { set.sig = bkHostSig(item); } catch (e) { set.sig = ''; } log('sys', `🧴 พี่สั่งแนะนำกลิ่น — ขึ้นเป็นเซตแทนกลิ่นเดี่ยว บูมไม่พูด: ${s13Say(sw)} · กฎเดิมเลือกไว้ ${plan.cards.join(' · ')}`); picsRun(set); return true; }
+  }
   const set = bkMakeSet(item, plan);
   if (!set) { log('err', `🖼️ หาได้ไม่ถึงกลิ่นที่จะขึ้นรูป: "${t}"`); return false; }
   item.outDone = true;
@@ -1942,6 +2075,14 @@ function sttFixT(t){
   if (Array.isArray(t.words)) o.words = t.words.map(w => w && typeof w === 'object' ? Object.assign({}, w, typeof w.word === 'string' ? {word:sttFix(w.word)} : {}, typeof w.punctuated_word === 'string' ? {punctuated_word:sttFix(w.punctuated_word)} : {}) : w);
   return o;
 }
+/* รุ่น 3.9.5 (พี่สั่ง 26 ธ.ค.): ไฟล์บันทึกต้องบอกชัดว่าเป็นของไลฟ์วันไหน
+   เดิมชื่อไฟล์ใช้เวลาสากล (ช้ากว่าไทย 7 ชั่วโมง) หัวไฟล์มีแต่วันออกรุ่นกับเวลาที่กดโหลด และแต่ละบรรทัดมีแต่เวลา ไลฟ์ที่จบหลังเที่ยงคืนจึงดูเหมือนของอีกวัน */
+function logDay(d){ try { return d.toLocaleDateString('th-TH', {day:'numeric', month:'short', year:'numeric'}); } catch (e) { return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear() + 543}`; } }
+function logSpan(){   // ช่วงเวลาที่บันทึกนี้ครอบคลุม ตามนาฬิกาของเครื่องนี้
+  const p = n => String(n).padStart(2, '0'), a = LOG.length ? LOG[0].t : new Date(), b = LOG.length ? LOG[LOG.length - 1].t : a, hm = d => `${p(d.getHours())}:${p(d.getMinutes())}`;
+  return {text:`ช่วงเวลาที่บันทึก: ${logDay(a)} เวลา ${hm(a)} ถึง ${logDay(a) === logDay(b) ? '' : logDay(b) + ' '}เวลา ${hm(b)} · ${LOG.length} บรรทัด${LOG.length >= LOG_MAX ? ` (เก็บได้ ${LOG_MAX} บรรทัดล่าสุด ช่วงก่อนหน้านี้ไม่อยู่ในไฟล์)` : ''} · วันที่ท้ายเลขรุ่นในบรรทัดบนคือวันออกรุ่น ไม่ใช่วันไลฟ์`,
+    file:`บันทึกเครื่องเสียงบรูม-${a.getFullYear() + 543}-${p(a.getMonth() + 1)}-${p(a.getDate())}-เวลา-${p(a.getHours())}${p(a.getMinutes())}-ถึง-${p(b.getHours())}${p(b.getMinutes())}.txt`};
+}
 function hhmmss(d){ const p = n => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`; }
 function setDot(id, cls, text){ const d = $('d'+id); d.className = 'dot' + (cls ? ' '+cls : ''); if (text != null) $('t'+id).textContent = text; if (id === 'Mic') micBanner(cls, text); }
 // รุ่น 3.4.1 (เจ้าของแจ้ง 7 ธ.ค. 19:44 บูมไม่ตอบในไลฟ์ เพราะไมค์หลุดแล้วเอดจ์ขออนุญาตใหม่): ป้ายแดงใหญ่ เห็นชัดว่าบูมไม่ได้ยิน
@@ -1960,7 +2101,7 @@ function micBanner(cls, text){
 }
 
 /* ---------- บันทึกการทำงาน ---------- */
-const LOG = [];
+const LOG = [], LOG_MAX = 6000;   // รุ่น 3.9.5: เดิม 3000 บรรทัด ไลฟ์ 3 ชั่วโมงครึ่งคืน 25 ธ.ค. เกิน ครึ่งชั่วโมงแรกหลุดจากไฟล์
 // รุ่น 3.0.2: เก็บบันทึกรอบนี้ไว้ในเครื่องทุก 20 วินาที และตอนปิดหน้า · เปิดหน้าใหม่แล้วยังดาวน์โหลดบันทึกรอบก่อนได้
 let LOG_PREV = '';
 try { const pv = JSON.parse(localStorage.getItem('brume-log-last') || 'null'); if (pv && pv.text) LOG_PREV = `[${pv.ver || ''} · บันทึกเมื่อ ${pv.at || ''}]\n` + pv.text; } catch (e) {}
@@ -1979,7 +2120,7 @@ function logOnce(key, kind, msg, every){
 }
 function log(kind, msg){
   const e = {t:new Date(), kind, msg};
-  LOG.push(e); if (LOG.length > 3000) LOG.shift();
+  LOG.push(e); if (LOG.length > LOG_MAX) LOG.shift();
   const box = $('log'); if (!box) return;
   const div = document.createElement('div');
   div.className = 'k-'+kind;
@@ -3113,6 +3254,7 @@ function onTranscript(t){
   if (nv.spk && nv.spk.on && t.isFinal && gem.speaking && (t.engine === 'dg' || t.engine === 'br')) nv.spk.leak += (t.words && t.words.length) || String(t.text || '').split(/\s+/).filter(Boolean).length;   // รุ่น 3.7.1: คำที่หลุดไปถึงคำสั่ง
   duckFromWords(t);         // รุ่น 3.1.5: เพลงเบาลงตอนพี่พูด แม้ไมค์ไม่ถึงเกณฑ์
   gemOwnerWords(t);         // รุ่น 2.6: จดเวลาคำสุดท้ายที่พี่พูด (ใช้รอพี่พูดจบก่อนอ่านคอมเมนต์)
+  rdHear(t);                // รุ่น 3.9.5: พี่กำลังอ่านอารมณ์กลิ่นของรูปบนจออยู่ไหม
   if (gemHear(t)) return;   // ประโยคที่คุยกับบรูม ไม่เล่นเสียงเอฟเฟกต์
   gemOwnerSaid(t);          // รุ่น 2.6: จดคำพูดของพี่ ไว้ดูว่าพี่ตอบคอมเมนต์ของใครไปแล้ว
 
@@ -4874,7 +5016,7 @@ function bkHearNote(t){   // ทุกท่อนที่ไมค์ได้
   } catch (e) {}
 }
 function bkWaitNote(it){
-  const w = (performance.now() - (it.t || performance.now())) / 1000;
+  const w = (performance.now() - (it.t || performance.now()) - (it.rdMs || 0)) / 1000;   // รุ่น 3.9.5: หักเวลาที่รอพี่อ่านอารมณ์กลิ่น
   if (w > 30 && !it.waitFlag) { it.waitFlag = true; bkFlag('wait', `คอมเมนต์ของพี่${it.name || 'ผู้ชม'} รอ ${Math.round(w)} วินาทีก่อนบูมเริ่มอ่าน: "${String(it.text || '').slice(0, 60)}"`); }
 }
 
@@ -5236,10 +5378,10 @@ function picsRun(item){
   let i = 0;
   const next = () => {
     if (c.finished) return;
-    if (i > 0 && !item.order && !item.ask && od.wait.length) { c.now = ''; c.bkT.push(setTimeout(next, cardGo('order') * 1000)); return; }   // รุ่น 3.8.0: รูปครบเวลาแล้ว → รายชื่อคนสั่งแล้ว แล้วค่อยต่อรูปถัดไป
+    if (i > 0 && !item.order && !item.ask && od.wait.length) { c.now = ''; c.rd = null; c.bkT.push(setTimeout(next, cardGo('order') * 1000)); return; }   // รุ่น 3.8.0: รูปครบเวลาแล้ว → รายชื่อคนสั่งแล้ว แล้วค่อยต่อรูปถัดไป
     if (item.set13 && steps[i] && steps[i].k === 'sum' && gem.queue.some(x => x.kind === 'pics')) i++;   // รุ่น 3.7.0: มีรูปของคนอื่นรออยู่ → ข้ามการ์ดปิดท้าย
     if (i >= steps.length) { picsEnd(c, 'จบ', false); return; }
-    const s = steps[i++]; c.now = s.k === 'pic' ? s.n : '';
+    const s = steps[i++]; c.now = s.k === 'pic' ? s.n : ''; rdStep(c, s);   // รุ่น 3.9.5
     if (s.k === 'order') { if (cardGo(item.card || 'order', s.w)) cardHold(c, next, i < steps.length); else next(); return; }   // รุ่น 3.9.0
     if (s.k === 'shop') { liveEmit('shop', {dur:SHOP_SEC()}); log('sys', `🏠 รูปหน้าร้านและโซนทดลองขึ้นจอ ${SHOP_SEC()} วินาที (บูมเงียบ)`); c.bkT.push(setTimeout(next, SHOP_SEC() * 1000)); return; }
     if (s.k === 'pre') { liveEmit('sum', {title:s.x.title, lines:s.x.lines, kind:'why', dur:s.x.sec}); log('sys', `📝 การ์ดเซต ${s.x.sec} วินาที: ${s.x.title} · ${s.x.lines.join(' / ')}`); c.bkT.push(setTimeout(next, s.x.sec * 1000)); return; }   // รุ่น 3.7.0
@@ -5875,7 +6017,7 @@ function live2212(){   // เล่นซ้ำทั้งคืนด้วย
   const own = Object.prototype.hasOwnProperty.call(performance, 'now'), p0 = performance.now, real = performance.now(), l0 = log, m0 = Math.random, cust = new Map(gem.cust), mem = new Map(bkMem), by = new Map(s13.by), seen = new Map(s13.seen), K = {host:s13.host, hostNo:s13.hostNo, last:s13.last, mode:ST.settings.s13Mode, recent:bk.recent, ln:gem.lastNarr, cur:bk.cur, flags:BK_FLAGS.length}; let T = 0, z = 7; const out = [];
   try {
     log = () => {}; Math.random = () => { z = z * 16807 % 2147483647; return z / 2147483647; }; performance.now = () => T;
-    gem.cust.clear(); bkMem.clear(); s13.by.clear(); s13.seen.clear(); Object.assign(s13, {host:[], hostNo:null, last:null}); ST.settings.s13Mode = false; bk.recent = []; bk.cur = null;
+    gem.cust.clear(); bkMem.clear(); s13.by.clear(); s13.seen.clear(); Object.assign(s13, {host:[], hostNo:null, last:null}); ST.settings.s13Mode = false; s13AllOn.off = true; bk.recent = []; bk.cur = null;
     LIVE_2212.forEach((x, i) => {
       const [who, sec, text, want] = x; T = 1e7 + sec * 1000; let got = '';
       try {
@@ -5888,7 +6030,7 @@ function live2212(){   // เล่นซ้ำทั้งคืนด้วย
   } finally {
     if (own) performance.now = p0; else delete performance.now;
     log = l0; Math.random = m0; gem.cust.clear(); cust.forEach((v, k) => gem.cust.set(k, v)); bkMem.clear(); mem.forEach((v, k) => bkMem.set(k, v)); s13.by.clear(); by.forEach((v, k) => s13.by.set(k, v)); s13.seen.clear(); seen.forEach((v, k) => s13.seen.set(k, v));
-    Object.assign(s13, {host:K.host, hostNo:K.hostNo, last:K.last}); ST.settings.s13Mode = K.mode; bk.recent = K.recent; bk.cur = K.cur; gem.lastNarr = K.ln; BK_FLAGS.length = K.flags;
+    Object.assign(s13, {host:K.host, hostNo:K.hostNo, last:K.last}); ST.settings.s13Mode = K.mode; s13AllOn.off = false; bk.recent = K.recent; bk.cur = K.cur; gem.lastNarr = K.ln; BK_FLAGS.length = K.flags;
   }
   return out;
 }
@@ -7225,6 +7367,7 @@ function gemPickComment(now){
     i = gem.queue.findIndex(x => x.buy && bkCanPick(x));
     if (i < 0) i = gem.queue.findIndex(bkCanPick);
     if (i < 0) return;
+    if (gem.queue[i].kind === 'comment' && rdGate(now)) return;   // รุ่น 3.9.5: รูปกลิ่นหรือการ์ดเซตอยู่บนจอ → รอพี่อ่านก่อน
   }
   gem.waitingOwner = false;
   const item = gem.queue.splice(i, 1)[0];
@@ -7372,6 +7515,7 @@ function gemStatus(){
   else if (!ctx) { txt = 'กด เริ่มทำงาน แล้วบรูมจะพร้อมตอบ'; }
   else if (gem.hold) { cls = 'warn'; txt = `⏸ บรูมหยุดรอ — พูด "บูมต่อ" ให้พูดต่อ · "บูมข้าม" ไปคอมเมนต์ถัดไป${gem.queue.length ? ` · คอมเมนต์รอ ${gem.queue.length} อัน` : ''}`; chip = 'บรูมหยุดรอ'; }
   else if (gem.cur && gem.cur.paused) { cls = 'talk'; txt = 'บรูมหยุดฟังพี่… พี่หยุดพูดแล้วบรูมพูดต่อทันที'; chip = 'บรูมฟังพี่พูด'; }
+  else if (!gem.cur && picsOn() && rd.wait && gem.queue.some(x => x.kind === 'comment')) { cls = 'warn'; txt = `📖 บูมรอพี่อ่าน${rd.wait.card ? 'อารมณ์กลิ่น ' + rd.wait.card : 'การ์ดบนจอ'}${rd.wait.read ? ' (ได้ยินว่าพี่กำลังอ่าน)' : ''} — คอมเมนต์รอ ${gem.queue.filter(x => x.kind === 'comment').length} อัน · อ่านต่อเมื่อพี่อ่านจบ พี่เงียบ หรือรูปลง · พูด "บูม อ่านคอมเมนต์" ให้อ่านเลย`; chip = 'บูมรอพี่อ่าน'; }   // รุ่น 3.9.5
   else if (!gem.cur && picsOn()) { cls = 'talk'; txt = `🖼️ ขึ้นรูปโน้ตกลิ่นอยู่ — บูมเงียบ พี่อ่านเอง · พูด "บูมต่อ" ให้หยุด${gem.queue.length ? ` · รอคิว ${gem.queue.length} อัน` : ''}`; chip = 'ขึ้นรูปอยู่'; }
   else if (gem.cur && gem.speaking) { cls = 'talk'; txt = 'บรูมกำลังพูด…'; chip = 'บรูมพูดอยู่'; }
   else if (gem.cur) { cls = 'warn'; txt = 'บรูมกำลังคิด…'; chip = 'บรูมคิดอยู่'; }
@@ -10136,14 +10280,14 @@ function bindUi(){
   $('btnMiss').onclick = () => { stats.miss++; log('mark', `แจ้งว่าพูดแล้วไม่ดัง · ข้อความล่าสุดที่ได้ยิน: ${(finalText + ' ' + interimText).trim().slice(-80)}`); renderStats(); };
   const logFullText = () => {   // รุ่น 3.0.8: ใช้ร่วมกันทั้งดาวน์โหลดและคัดลอก
     const L = stats.lats.slice().sort((a, b) => a - b);
-    const head = [`บันทึกเครื่องเสียงบรูม ${VERSION}`, `สร้างเมื่อ ${new Date().toLocaleString('th-TH')}`,
+    const head = [`บันทึกเครื่องเสียงบรูม ${VERSION}`, logSpan().text, `สร้างเมื่อ ${new Date().toLocaleString('th-TH')}`,
       `เล่นเองจากเสียงพูด ${stats.plays} ครั้ง · ข้าม ${stats.skip} · แจ้งเล่นผิด ${stats.wrong} · แจ้งพูดแล้วไม่ดัง ${stats.miss}`,
       L.length ? `เวลาตอบสนอง กลางๆ ${L[Math.floor((L.length - 1) / 2)].toFixed(2)} วินาที · ช้าสุด ${L[L.length - 1].toFixed(2)} · ไม่เกิน 1 วินาที ${L.filter(x => x <= 1).length}/${L.length}` : 'ยังไม่มีตัวเลขเวลาตอบสนอง (ต้องใช้ดีพแกรม)',
       `ซ้อม: ${$('rehSum').textContent}`,
       `ดีพแกรม: รุ่น ${dg.model} · วิธีส่ง ${dg.mode || '-'} · ต่อใหม่ ${dg.restartCount} ครั้ง · ความหน่วงถอดเสียงเฉลี่ย ${dg.lags.length ? (dg.lags.reduce((a, b) => a + b, 0) / dg.lags.length).toFixed(2) : '-'} วินาที · ทิ้งชิ้นเสียง ${dg.dropped}`,
       `คอมเมนต์จากไลฟ์: ช่อง @${euUser()} · ส่งให้บรูม ${eu.count} · ข้าม ${eu.skipped} · ${$('euState').textContent}`,
       `บรูม (เจมินาย): ${$('gemStats').textContent} · โมเดล ${gemModelId()} · เสียง ${gemVoiceTh(ST.settings.gemVoice)} · เปิดสาย ${gem.opened} ครั้ง · บุคลิก${ST.settings.gemPersona ? 'แก้เอง' : 'แบบเดิม'}`, ...bkFlagHead(), ''];
-    const body = LOG.map(e => `${hhmmss(e.t)}\t${KIND[e.kind] || e.kind}\t${e.msg}`);
+    const body = []; { let day = ''; for (const e of LOG) { const d = logDay(e.t); if (d !== day) { day = d; body.push(`===== วันที่ ${d} =====`); } body.push(`${hhmmss(e.t)}\t${KIND[e.kind] || e.kind}\t${e.msg}`); } }   // รุ่น 3.9.5: เส้นคั่นบอกวันที่ ทุกครั้งที่ข้ามวัน
     if (LOG_PREV) body.push('', '===== บันทึกรอบก่อนหน้า (ก่อนโหลดหน้าใหม่) =====', LOG_PREV);   // รุ่น 3.0.2
     return head.concat(body).join('\n');
   };
@@ -10155,7 +10299,7 @@ function bindUi(){
   };
   $('btnDl').onclick = () => {
     const blob = new Blob([logFullText()], {type:'text/plain;charset=utf-8'});
-    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:`บันทึกเครื่องเสียงบรูม-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`});
+    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:logSpan().file});
     document.body.append(a); a.click(); a.remove();
   };
   $('btnLogClear').onclick = () => { LOG.length = 0; $('log').innerHTML = ''; Object.assign(stats, {plays:0, skip:0, lats:[], wrong:0, miss:0}); renderStats(); };
