@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.9.6</title>
+<title>เครื่องเสียงบรูม รุ่น 3.9.7</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -392,10 +392,12 @@ dialog textarea{width:100%;height:190px}
       <div class="row" style="margin-bottom:8px">
         <button class="btn small" id="btnWrong">อันล่าสุดเล่นผิด</button>
         <button class="btn small" id="btnMiss">เมื่อกี้พูดแล้วไม่ดัง</button>
+        <select id="lgsSel" class="small" title="เลือกว่าจะดาวน์โหลดหรือคัดลอกบันทึกของรอบไหน · ไลฟ์ 1 ครั้ง = 1 ชุด" style="max-width:330px;padding:5px 8px"><option value="cur">รอบนี้</option></select>
         <button class="btn small" id="btnDl">ดาวน์โหลดบันทึก</button>
         <button class="btn small" id="btnCopyLog">คัดลอกบันทึก</button>
         <button class="btn small" id="btnLogClear">ล้าง</button>
       </div>
+      <div class="small muted" id="lgsHint" style="margin:-2px 0 8px">ใหม่ รุ่น 3.9.7 · บันทึกแยกเป็นไลฟ์ละ 1 ชุด ไม่ปนกัน · ปุ่มดาวน์โหลดและคัดลอกให้ชุดที่เลือกในช่องทางซ้าย (ปกติคือ รอบนี้) · ไลฟ์ครั้งก่อนเลือกย้อนได้ เก็บในเครื่องนี้ 40 ชุดล่าสุด</div>
       <div class="log" id="log"></div>
     </section>
 
@@ -482,7 +484,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.9.6 · 27 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.9.7 · 27 ธ.ค. 2569';
 /* ==================== รุ่น 3.9.0 ทดลอง (พี่สั่ง 25 ธ.ค. 2569 "ให้ทำไฟล์ทดลองนี้เลย"): สมองใหม่ ====================
    เอไออ่านทั้งประโยค ดูว่าอะไรอยู่บนจอ และเพิ่งคุยเรื่องอะไร แล้วตัดสินว่าจะขึ้นอะไร แทนกฎจับคำ
    โค้ดเหลือ 3 หน้าที่: กรองคำต้องห้ามของติ๊กต็อกก่อนถึงเอไอ · คำสั่งตายตัว (บูมต่อ เกม ระดับเสียง) · ตรวจคำตอบกับข้อมูลกลิ่นจริงก่อนขึ้นจอ
@@ -2121,6 +2123,7 @@ function logOnce(key, kind, msg, every){
 }
 function log(kind, msg){
   const e = {t:new Date(), kind, msg};
+  lgsMark(e);   // รุ่น 3.9.7: บรรทัดนี้เป็นของบันทึกชุดไหน (ไลฟ์ครั้งไหน)
   LOG.push(e); if (LOG.length > LOG_MAX) LOG.shift();
   const box = $('log'); if (!box) return;
   const div = document.createElement('div');
@@ -2129,6 +2132,268 @@ function log(kind, msg){
   box.prepend(div);
   while (box.childNodes.length > 250) box.removeChild(box.lastChild);
 }
+
+/* ---------- รุ่น 3.9.7 (พี่สั่ง 27 ธ.ค. 2569 00:51): บันทึกแยกเป็นไลฟ์ละ 1 ชุด ----------
+   เดิม ไฟล์บันทึก = ทุกบรรทัดที่ค้างอยู่ในหน้า (เปิดหน้าค้างข้ามวัน ไลฟ์หลายครั้งปนในไฟล์เดียว) และท้ายไฟล์มี "บันทึกรอบก่อนหน้า" ซึ่งอาจเป็นของไลฟ์วันอื่น
+   ใหม่ ทุกบรรทัดเก็บลงเครื่องแยกเป็นชุด (indexedDB ชื่อ brume-logs · ไม่แตะที่เก็บการตั้งค่าและระดับเสียง) · ไลฟ์ 1 ครั้ง = 1 ชุด
+        ปุ่มดาวน์โหลดกับคัดลอก ให้ชุดที่เลือกในช่องข้างปุ่ม (ตั้งต้น = รอบนี้) · เก็บ 40 ชุดล่าสุด
+   ชุดใหม่เริ่มเมื่อ (1) เปิดหน้า เว้นแต่โหลดหน้าใหม่ภายใน 10 นาที หรือไลฟ์ของชุดก่อนเพิ่งจบไม่เกิน 3 ชั่วโมง = ต่อชุดเดิม
+                  (2) มีการใช้งานอีกครั้งหลังเงียบไป 2 ชั่วโมง หรือหลังไลฟ์จบไปแล้ว 3 ชั่วโมง
+                  (3) บูมต่อคอมเมนต์ของไลฟ์ครั้งใหม่ได้ ขณะที่ชุดนี้มีไลฟ์ที่จบไปแล้ว   (4) กดปุ่มล้าง
+   ไลฟ์เริ่ม = บูมต่อคอมเมนต์ของไลฟ์ได้ · ไลฟ์จบ = ยูเลอร์แจ้งว่าไลฟ์จบหรือช่องไม่ได้ไลฟ์ · แจ้งจบแล้วต่อกลับได้ (เลขห้องเดิม หรือภายใน 10 นาที) = ไลฟ์ครั้งเดิม
+   บรรทัดที่เครื่องพิมพ์เองทุกนาทีตอนรอไลฟ์ (รอพี่เริ่มไลฟ์…) ไม่นับเป็นการใช้งาน ไม่เปิดชุดใหม่ · ไลฟ์เปิดอยู่แต่ไม่มีบรรทัดเลย 1 ชั่วโมง (เครื่องหลับ) = ไลฟ์จบที่บรรทัดสุดท้ายก่อนเงียบ
+   เก็บลงเครื่องไม่ได้ หรือมีหลังบ้านอีกหน้าเป็นคนเก็บอยู่ → ปุ่มทำงานแบบรุ่น 3.9.6 ทุกอย่าง (ไฟล์เดียว ทุกบรรทัดในหน้า) · ตัวเลขเวลาอยู่ใน LGS_DEF */
+const LGS_DEF = {tail:10800000, idle:7200000, lost:3600000, fresh:600000, same:600000, flush:5000, keep:40, max:60000};
+const lgsMs = k => { const t = (window.__BRUME_LGS || {})[k]; return t != null && isFinite(+t) ? +t : LGS_DEF[k]; };
+const lgs = {db:null, ok:false, cur:null, metas:[], q:[], touch:new Set(), lastReal:0, busy:false, busyAt:0, fail:0, pendLive:null, stats:null, sumAt:0, off:'กำลังเปิดที่เก็บบันทึกในเครื่อง', openAt:Date.now(), release:null, sig:'', prune:false};
+const LGS_BEAT_RX = /^(?:รอพี่เริ่มไลฟ์ช่อง|ยูเลอร์ไม่ให้ต่อ)/;
+function lgsBeat(e){ return e.kind === 'sys' && LGS_BEAT_RX.test(String(e.msg)); }   // บรรทัดที่เครื่องพิมพ์เองเป็นระยะตอนรอไลฟ์
+function lgsHm(t){ const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getHours())}:${p(d.getMinutes())}`; }
+function lgsDur(ms){ const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? (m % 60 ? `${h} ชั่วโมง ${m % 60} นาที` : `${h} ชั่วโมง`) : `${m} นาที`; }
+function lgsDayS(t){ const d = new Date(t); try { return d.toLocaleDateString('th-TH', {day:'numeric', month:'short'}); } catch (e) { return `${d.getDate()}/${d.getMonth() + 1}`; } }
+function lgsLabel(c, cur){   // ชื่อสั้นของชุด ใช้ในช่องเลือกและในบรรทัดบันทึก
+  if (c.live) return `ไลฟ์ ${lgsDayS(c.live)} ${lgsHm(c.live)}${c.end ? '–' + lgsHm(c.end) : c.on ? ' ยังไลฟ์อยู่' : c.cut ? '–' + lgsHm(c.t1 || c.live) + ' (ถึงตอนกดล้าง)' : ' ไม่มีเวลาจบ'}${c.cont ? ' (ต่อ)' : ''}${c.ch ? ' @' + c.ch : ''}`;
+  const a = c.t0 || c.id; return `${cur ? 'ยัง' : ''}ไม่ได้ต่อไลฟ์ ${lgsDayS(a)} ${lgsHm(a)}${c.t1 && lgsHm(c.t1) !== lgsHm(a) ? '–' + lgsHm(c.t1) : ''}`;
+}
+function lgsMark(e){   // ทุกบรรทัดของบันทึกผ่านตรงนี้ก่อนเข้ารายการ · ห้ามพัง ห้ามช้า
+  try {
+    e.r = 0;
+    const c0 = lgs.cur;
+    if (c0) {
+      const t = +e.t;
+      if (!lgsBeat(e)) {
+        if (c0.n > 0 && c0.on) { if (lgs.lastReal && t - lgs.lastReal >= lgsMs('lost')) { c0.on = false; c0.end = lgs.lastReal; c0.lost = 1; lgsNew(t, 'idle', t - lgs.lastReal); } }
+        else if (c0.n > 0) { const tail = c0.end && t - c0.end >= lgsMs('tail'), idle = lgs.lastReal && t - lgs.lastReal >= lgsMs('idle'); if (tail || idle) lgsNew(t, idle ? 'idle' : 'tail', idle ? t - lgs.lastReal : t - c0.end); }
+        lgs.lastReal = t;
+      }
+      const c = lgs.cur; e.r = c.id; c.n++; c.t1 = t; if (!c.t0) c.t0 = t;
+    }
+    lgs.q.push(e); if (lgs.q.length > 9000) lgs.q.splice(0, lgs.q.length - 6000);
+  } catch (x) {}
+}
+function lgsNew(t, why, gap){   // ปิดชุดปัจจุบัน เปิดชุดใหม่
+  const p = lgs.cur, id = Math.max(Math.round(t), 0, ...lgs.metas.map(m => m.id + 1));
+  const c = {id, t0:0, t1:0, n:0, ver:[], ch:'', live:0, end:0, on:false, room:'', back:0, cont:0, prep:0, cut:0, why};
+  if (p && p.on && why !== 'live') { Object.assign(c, {live:p.live, room:p.room, ch:p.ch, on:true, cont:1}); p.on = false; p.cut = 1; }   // ไลฟ์ยังไม่จบ (กดล้างกลางไลฟ์) → ชุดใหม่คือไลฟ์เดิมต่อ
+  if (p) lgs.touch.add(p);
+  lgs.metas.push(c); lgs.cur = c; lgs.touch.add(c); lgs.prune = true; setTimeout(lgsUi, 0);
+  if (p && why !== 'open') {
+    const R = {tail:`ไลฟ์ครั้งก่อนจบไปแล้ว ${lgsDur(gap)}`, idle:`ไม่มีการใช้งานมา ${lgsDur(gap)}`, clear:'กดปุ่มล้าง', live:'บูมต่อคอมเมนต์ของไลฟ์ครั้งใหม่ได้'}[why] || why;
+    log('sys', `📒 เริ่มบันทึกชุดใหม่ตรงนี้ (${R}) · บรรทัดก่อนหน้านี้อยู่ในชุด "${lgsLabel(p)}"`);
+  }
+  return c;
+}
+function lgsRoom(m){   // เลขห้องไลฟ์ของติ๊กต็อก (ไลฟ์แต่ละครั้งเลขไม่ซ้ำ) ถ้ายูเลอร์ส่งมา · หาไม่เจอ = '' แล้วใช้เวลาแยกไลฟ์แทน
+  try {
+    const ok = v => { const s = v == null ? '' : String(v); return /^\d{10,}$/.test(s) ? s : ''; };
+    const D = m && m.data, R = m && (m.roomInfo || m.room_info || (D && (D.roomInfo || D.room_info || D.room)) || (/room.?info/i.test(euType(m)) ? D : null));
+    if (R && typeof R === 'object') for (const k of ['id_str', 'idStr', 'roomId', 'room_id', 'id']) { const s = ok(R[k]); if (s) return s; }
+    for (const o of [m, D, m && m.common, D && D.common]) if (o && typeof o === 'object') for (const k of ['roomId', 'room_id']) { const s = ok(o[k]); if (s) return s; }
+  } catch (e) {}
+  return '';
+}
+function lgsLiveOn(m){   // บูมต่อคอมเมนต์ของไลฟ์ได้ (เรียกทุกครั้งที่ต่อติด เรียกซ้ำได้)
+  try {
+    if (!lgs.cur) { if (!lgs.pendLive) lgs.pendLive = {m}; return; }
+    let c = lgs.cur; const t = Date.now(), room = lgsRoom(m);
+    let ch = ''; try { ch = euUser(); } catch (e) {}
+    if (c.on) {
+      if (!((room && c.room && room !== c.room) || (ch && c.ch && ch !== c.ch))) { if (room && !c.room) { c.room = room; lgs.touch.add(c); } return; }
+      c.on = false; c.end = t; c.lost = 2; lgs.touch.add(c);   // ต่อได้ห้องอื่นหรือช่องอื่น ทั้งที่ยังไม่ได้รับแจ้งว่าไลฟ์เดิมจบ → ไลฟ์เดิมจบตรงนี้ เริ่มไลฟ์ครั้งใหม่
+    }
+    if (c.live) {
+      const same = room && c.room ? room === c.room : ((!c.ch || !ch || c.ch === ch) && t - (c.end || c.t1) < lgsMs('same'));
+      if (same) {
+        const was = c.end; c.on = true; c.end = 0; if (room && !c.room) c.room = room; if (was) c.back = (c.back || 0) + 1; lgs.touch.add(c);
+        log('sys', was ? `🔴 ไลฟ์ครั้งเดิมกลับมา (ยูเลอร์แจ้งว่าไลฟ์จบเมื่อ ${lgsHm(was)} แต่ต่อได้อีก) — นับเป็นไลฟ์ครั้งเดียวกัน บันทึกต่อในชุดเดิม` : '🔴 ต่อคอมเมนต์ของไลฟ์ครั้งเดิมได้อีกครั้ง — บันทึกต่อในชุดเดิม');
+        lgsUi(); return;
+      }
+      c = lgsNew(t, 'live'); c.prep = 1;
+    }
+    c.live = t; c.on = true; c.room = room; c.ch = ch; lgs.touch.add(c);
+    log('sys', `🔴 ไลฟ์เริ่ม · บันทึกชุดนี้เป็นของไลฟ์ครั้งนี้: ${logDay(new Date(t))} เริ่ม ${lgsHm(t)}${ch ? ' ช่อง @' + ch : ''}${room ? ' · ห้อง …' + room.slice(-6) : ' · ยูเลอร์ไม่ได้ส่งเลขห้อง ใช้เวลาแยกไลฟ์แทน'}`);
+    lgsUi();
+  } catch (e) {}
+}
+function lgsLiveOff(){   // ยูเลอร์แจ้งว่าไลฟ์จบ หรือช่องไม่ได้ไลฟ์
+  try {
+    const c = lgs.cur; if (!c) return;
+    if (!c.on) { if (c.live && !c.end && !c.cut) { c.end = Date.now(); lgs.touch.add(c); log('sys', `⏹ ไลฟ์ครั้งนี้จบไปแล้ว (รู้ตอน ${lgsHm(c.end)} หลังโหลดหน้าใหม่) · เริ่ม ${lgsHm(c.live)}`); lgsUi(); } return; }
+    c.on = false; c.end = Date.now(); lgs.touch.add(c);
+    log('sys', `⏹ ไลฟ์จบ ${lgsHm(c.end)} · ไลฟ์ครั้งนี้ ${lgsHm(c.live)}–${lgsHm(c.end)} ยาว ${lgsDur(c.end - c.live)} · บรรทัดหลังจากนี้ยังอยู่ชุดเดียวกันไปอีก ${lgsDur(lgsMs('tail'))}`);
+    lgsUi();
+  } catch (e) {}
+}
+function lgsPack(c){ return {id:c.id, t0:c.t0, t1:c.t1, n:c.n, ver:(c.ver || []).slice(), ch:c.ch || '', live:c.live || 0, end:c.end || 0, on:c.on ? 1 : 0, room:c.room || '', back:c.back || 0, cont:c.cont || 0, prep:c.prep || 0, cut:c.cut || 0, full:c.full || 0, lost:c.lost || 0, why:c.why || '', sum:c.sum || null, sumAt:c.sumAt || 0}; }
+function lgsOff(why){ if (!lgs.ok) return; lgs.ok = false; lgs.off = why; try { log('err', `📒 เก็บบันทึกแยกเป็นชุดไม่ได้แล้ว (${why}) — ปุ่มดาวน์โหลดและคัดลอกยังใช้ได้ แบบทุกบรรทัดในหน้านี้`); } catch (e) {} lgsUi(); }
+function lgsFlush(){   // เขียนบรรทัดที่ยังไม่ได้เก็บ กับหัวชุดที่เปลี่ยน ลงเครื่อง
+  if (!lgs.ok || lgs.busy || !lgs.db || !lgs.cur) return false;
+  let add = [], touched = [];
+  try {
+    const c = lgs.cur;
+    try { if (!c.ver.includes(VERSION)) { c.ver.push(VERSION); lgs.touch.add(c); } } catch (e) {}
+    try { const u = euUser(); if (u && !c.live && c.ch !== u) { c.ch = u; lgs.touch.add(c); } } catch (e) {}
+    add = lgs.q.splice(0);
+    if (add.length) { lgs.touch.add(c); try { const now = Date.now(); if (lgs.stats && now - lgs.sumAt > 60000) { c.sum = lgs.stats(); c.sumAt = now; lgs.sumAt = now; } } catch (e) {} }
+    if (!add.length && !lgs.touch.size) return false;
+    const groups = [], byId = new Map(lgs.metas.map(m => [m.id, m])), max = lgsMs('max');
+    for (const e of add) {
+      const m = byId.get(e.r); if (!m) continue;
+      if (m.n > max) { if (!m.full) { m.full = 1; lgs.touch.add(m); } continue; }   // ชุดยาวผิดปกติ (กันที่เก็บบวม)
+      const g = groups[groups.length - 1], row = [+e.t, e.kind, String(e.msg)];
+      if (g && g.r === e.r) g.a.push(row); else groups.push({r:e.r, a:[row]});
+    }
+    touched = [...lgs.touch]; lgs.touch.clear();
+    const tx = lgs.db.transaction(['lines', 'recs'], 'readwrite'), L = tx.objectStore('lines'), R = tx.objectStore('recs');
+    lgs.busy = true; lgs.busyAt = Date.now();
+    for (const g of groups) L.add(g);
+    for (const m of touched) R.put(lgsPack(m));
+    let done = false;
+    tx.oncomplete = () => { if (done) return; done = true; lgs.busy = false; lgs.fail = 0; if (lgs.prune) { lgs.prune = false; lgsPrune(); } };
+    tx.onabort = tx.onerror = () => { if (done) return; done = true; lgs.busy = false; lgs.q = add.concat(lgs.q); for (const m of touched) lgs.touch.add(m); if (++lgs.fail >= 5) lgsOff('เขียนลงเครื่องไม่ได้ 5 ครั้งติดกัน'); };
+    return true;
+  } catch (e) {
+    lgs.busy = false; if (add.length) lgs.q = add.concat(lgs.q); for (const m of touched) lgs.touch.add(m);
+    if (++lgs.fail >= 5) lgsOff('เขียนลงเครื่องไม่ได้: ' + (e && e.message || e));
+    return false;
+  }
+}
+function lgsPrune(){   // เก็บไว้แค่ชุดล่าสุดตามจำนวนที่ตั้ง
+  try {
+    const K = lgsMs('keep'); if (!lgs.ok || !lgs.db || lgs.metas.length <= K) return;
+    const drop = lgs.metas.slice().sort((a, b) => a.id - b.id).slice(0, lgs.metas.length - K).filter(m => m !== lgs.cur); if (!drop.length) return;
+    const tx = lgs.db.transaction(['lines', 'recs'], 'readwrite'), L = tx.objectStore('lines'), R = tx.objectStore('recs');
+    for (const m of drop) { R.delete(m.id); const rq = L.index('r').openKeyCursor(IDBKeyRange.only(m.id)); rq.onsuccess = () => { const cu = rq.result; if (cu) { L.delete(cu.primaryKey); cu.continue(); } }; }
+    tx.oncomplete = () => { lgs.metas = lgs.metas.filter(m => !drop.includes(m)); lgsUi(); };
+  } catch (e) {}
+}
+function lgsStart(list){   // ที่เก็บพร้อมแล้ว: ต่อชุดเดิมหรือเปิดชุดใหม่
+  try {
+    if (!list) { lgs.off = 'เปิดที่เก็บบันทึกในเครื่องไม่ได้'; lgsUi(); return; }
+    const now = Date.now();
+    lgs.metas = list.sort((a, b) => a.id - b.id).map(m => Object.assign({t0:0, t1:0, n:0, ver:[], ch:'', live:0, end:0, room:'', back:0, cont:0, prep:0, cut:0}, m, {on:false}));
+    const L = lgs.metas[lgs.metas.length - 1];
+    const keep = !!L && !L.cut && (L.live ? (L.end ? now - L.end < lgsMs('tail') : now - L.t1 < lgsMs('same')) : now - L.t1 < lgsMs('fresh'));
+    if (keep) { lgs.cur = L; lgs.lastReal = L.t1; } else lgsNew(now, 'open');
+    const c = lgs.cur;
+    for (const e of lgs.q) if (!e.r) { e.r = c.id; c.n++; const t = +e.t; if (!c.t0) c.t0 = t; if (t > c.t1) c.t1 = t; if (!lgsBeat(e) && t > lgs.lastReal) lgs.lastReal = t; }   // บรรทัดที่พิมพ์ไปก่อนที่เก็บพร้อม
+    lgs.touch.add(c); lgs.ok = true; lgs.off = '';
+    if (keep) log('sys', `📒 โหลดหน้าใหม่ — บันทึกต่อในชุดเดิม "${lgsLabel(c)}"`);
+    if (lgs.pendLive) { const p = lgs.pendLive; lgs.pendLive = null; lgsLiveOn(p.m); }
+    lgs.prune = true; lgsFlush(); lgsUi();
+  } catch (e) { lgs.ok = false; lgs.off = 'เริ่มที่เก็บบันทึกไม่ได้: ' + (e && e.message || e); try { lgsUi(); } catch (x) {} }
+}
+function lgsBoot(){   // เปิดที่เก็บ · มีหลังบ้านหลายหน้า ให้หน้าเดียวเป็นคนเก็บ (หน้าอื่นรอ และใช้ปุ่มแบบเดิมไปก่อน)
+  let went = false;
+  const go = () => {
+    if (went) return; went = true;
+    try {
+      const rq = indexedDB.open('brume-logs', 1);
+      rq.onupgradeneeded = () => { const db = rq.result; if (!db.objectStoreNames.contains('recs')) db.createObjectStore('recs', {keyPath:'id'}); if (!db.objectStoreNames.contains('lines')) db.createObjectStore('lines', {autoIncrement:true}).createIndex('r', 'r'); };
+      rq.onsuccess = () => {
+        try {
+          lgs.db = rq.result; lgs.db.onversionchange = () => { try { lgs.db.close(); } catch (e) {} lgsOff('ที่เก็บถูกเปลี่ยนรุ่น'); };
+          const g = lgs.db.transaction('recs').objectStore('recs').getAll();
+          g.onsuccess = () => lgsStart(g.result || []); g.onerror = () => lgsStart(null);
+        } catch (e) { lgsStart(null); }
+      };
+      rq.onerror = () => lgsStart(null);
+    } catch (e) { lgsStart(null); }
+  };
+  try {
+    if (navigator.locks && navigator.locks.request) {
+      lgs.off = 'มีหลังบ้านอีกหน้าเปิดอยู่ หน้านั้นเป็นคนเก็บบันทึก (ปิดหน้านั้นแล้วหน้านี้จะเก็บต่อเอง)';
+      navigator.locks.request('brume-logs-writer', () => new Promise(res => { lgs.release = res; go(); })).catch(() => go());
+    } else go();
+  } catch (e) { go(); }
+}
+function lgsRetire(){   // หน้านี้ถูกหน้าใหม่แทนแล้ว → เก็บบรรทัดที่ค้าง แล้วปล่อยให้หน้าใหม่เป็นคนเก็บ
+  try { lgsFlush(); } catch (e) {}
+  setTimeout(() => { try { lgs.ok = false; lgs.off = 'หน้านี้หยุดแล้ว หน้าใหม่เป็นคนเก็บบันทึก'; if (lgs.db) lgs.db.close(); if (lgs.release) lgs.release(); lgsUi(); } catch (e) {} }, 400);
+}
+function lgsClear(){   // กดปุ่มล้าง → บรรทัดต่อจากนี้เป็นชุดใหม่ (ชุดเดิมยังอยู่ในเครื่อง เลือกโหลดได้)
+  try { if (lgs.ok && lgs.cur && lgs.cur.n > 0) { lgsNew(Date.now(), 'clear'); lgsUi(); } } catch (e) {}
+}
+function lgsRead(id){   // ทุกบรรทัดของชุดนี้ที่เก็บในเครื่อง เรียงตามเวลา → [[เวลา, ชนิด, ข้อความ], …]
+  return new Promise((res, rej) => {
+    try {
+      const rq = lgs.db.transaction('lines').objectStore('lines').index('r').getAll(IDBKeyRange.only(id));
+      rq.onsuccess = () => { const out = []; for (const g of rq.result || []) for (const a of g.a || []) out.push(a); for (let i = 1; i < out.length; i++) if (out[i][0] < out[i - 1][0] - 1000) { out.sort((a, b) => a[0] - b[0]); break; } res(out); };
+      rq.onerror = () => rej(rq.error);
+    } catch (e) { rej(e); }
+  });
+}
+function lgsIdle(){ return new Promise(res => { const t0 = Date.now(), k = () => (!lgs.busy || Date.now() - t0 > 2500) ? res() : setTimeout(k, 25); k(); }); }
+function lgsLiveLine(c, last){   // บรรทัดที่ 2 ของไฟล์: บอกว่าเป็นไลฟ์ครั้งไหน
+  const ch = c.ch ? ` · ช่อง @${c.ch}` : '';
+  if (!c.live) return `รอบนี้บูมไม่ได้ต่อคอมเมนต์ของไลฟ์ (ซ้อม ทดสอบ ยังไม่เริ่มไลฟ์ หรือไม่ได้เปิดอ่านคอมเมนต์จากไลฟ์)${ch}`;
+  const day = logDay(new Date(c.live)), dayE = c.end ? logDay(new Date(c.end)) : day;
+  const end = c.end ? (c.lost ? `ไม่ทราบเวลาจบแน่ชัด (${c.lost === 2 ? 'บูมต่อไลฟ์ครั้งใหม่ได้ก่อนได้รับแจ้งว่าไลฟ์นี้จบ' : 'เครื่องเงียบไปกลางไลฟ์'}) บรรทัดสุดท้าย ${dayE === day ? '' : dayE + ' '}${lgsHm(c.end)}` : `จบ ${dayE === day ? '' : dayE + ' '}${lgsHm(c.end)} · ยาว ${lgsDur(c.end - c.live)}`) : c.on ? 'ยังไลฟ์อยู่ตอนสร้างไฟล์นี้' : c.cut ? 'ชุดนี้ถูกตัดตอนกดปุ่มล้าง ช่วงต่อจากนี้อยู่ในชุดถัดไป' : `ไม่มีเวลาจบ (หน้าถูกปิด หรือสายคอมเมนต์หลุดก่อนไลฟ์จบ) บรรทัดสุดท้าย ${lgsHm(last || c.t1)}`;
+  return `ไลฟ์ครั้งนี้: ${day} · เริ่ม ${lgsHm(c.live)} · ${end}${ch}` + (c.cont ? ' · ต่อจากบันทึกชุดก่อนของไลฟ์ครั้งเดียวกัน' : '') + (c.back ? ` · ยูเลอร์แจ้งว่าไลฟ์จบแล้วต่อกลับได้ ${c.back} ครั้ง (นับเป็นไลฟ์ครั้งเดียว)` : '') + (c.prep ? ' · ช่วงเตรียมก่อนไลฟ์ครั้งนี้อยู่ท้ายบันทึกชุดก่อน' : '') + ' · เวลาเริ่มคือตอนที่บูมต่อคอมเมนต์ของไลฟ์ได้';
+}
+function lgsFile(c, t0, t1){   // ชื่อไฟล์ของชุด: วันและเวลาไทยของไลฟ์ครั้งนั้น
+  const p = n => String(n).padStart(2, '0'), a = new Date(c.live || t0 || c.t0 || c.id), b = new Date(c.live ? (c.end || t1 || c.t1 || c.live) : (t1 || c.t1 || +a)), ch = String(c.ch || '').replace(/[^A-Za-z0-9_.]/g, '').replace(/^\.+|\.+$/g, '');
+  return `บันทึกเครื่องเสียงบรูม-${c.live ? 'ไลฟ์' : 'ไม่ได้ต่อไลฟ์'}-${a.getFullYear() + 543}-${p(a.getMonth() + 1)}-${p(a.getDate())}-เวลา-${p(a.getHours())}${p(a.getMinutes())}-ถึง-${p(b.getHours())}${p(b.getMinutes())}${ch ? '-' + ch : ''}.txt`;
+}
+function lgsText(c, rows, sum){   // เนื้อไฟล์ของชุด (รูปแบบบรรทัดเหมือนไฟล์แบบเดิม)
+  const n = rows.length, a = new Date(n ? rows[0][0] : c.t0 || c.id), b = new Date(n ? rows[n - 1][0] : +a), ver = c.ver && c.ver.length ? c.ver : [VERSION];
+  const head = [`บันทึกเครื่องเสียงบรูม ${ver.join(' แล้วเปลี่ยนเป็น ')}`, lgsLiveLine(c, +b),
+    `ช่วงเวลาที่บันทึก: ${logDay(a)} เวลา ${lgsHm(a)} ถึง ${logDay(a) === logDay(b) ? '' : logDay(b) + ' '}เวลา ${lgsHm(b)} · ${n} บรรทัด${c.full ? ` (ชุดนี้ยาวเกิน ${lgsMs('max')} บรรทัด ส่วนที่เกินไม่ได้เก็บ)` : ''} · ไฟล์นี้มีเฉพาะรอบนี้ ไม่มีของไลฟ์ครั้งอื่นปน · วันที่ท้ายเลขรุ่นในบรรทัดบนคือวันออกรุ่น ไม่ใช่วันไลฟ์`,
+    `สร้างเมื่อ ${new Date().toLocaleString('th-TH')}${ver[ver.length - 1] === VERSION ? '' : ' ด้วย' + VERSION}`, ...sum, ''];
+  const body = []; let day = '';
+  for (const r of rows) { const t = new Date(r[0]), d = logDay(t); if (d !== day) { day = d; body.push(`===== วันที่ ${d} =====`); } body.push(`${hhmmss(t)}\t${KIND[r[1]] || r[1]}\t${r[2]}`); }
+  return head.concat(body).join('\n');
+}
+async function lgsGet(id){   // {text, file, label} ของชุดนี้ · ทำไม่ได้ = null
+  const c = lgs.metas.find(m => m.id === id); if (!c) return null;
+  const cur = c === lgs.cur;
+  await lgsIdle(); lgsFlush(); await lgsIdle(); if (lgs.q.length) { lgsFlush(); await lgsIdle(); }   // เก็บบรรทัดที่ค้างลงเครื่องก่อนอ่าน
+  let rows = null;
+  try { rows = await Promise.race([lgsRead(id), new Promise((_, rej) => setTimeout(() => rej(new Error('อ่านช้าเกิน')), 4000))]); } catch (e) { rows = null; }
+  if (cur) { const mem = LOG.filter(e => e.r === id).map(e => [+e.t, e.kind, String(e.msg)]); if (!rows || rows.length < mem.length) rows = mem; }   // เก็บลงเครื่องไม่ทันหรืออ่านไม่ได้ → ใช้บรรทัดที่อยู่ในหน้า
+  if (!rows) return null;
+  const at = t => `${logDay(new Date(t))} ${lgsHm(t)}`;
+  const sum = cur ? (lgs.stats ? [`ตัวเลขสรุป (นับตั้งแต่เปิดหน้านี้เมื่อ ${at(lgs.openAt)}):`, ...lgs.stats()] : []) : c.sum ? [`ตัวเลขสรุปที่จดไว้เมื่อ ${at(c.sumAt)} (นับตั้งแต่เปิดหน้าในรอบนั้น):`, ...c.sum] : ['ไม่มีตัวเลขสรุปของรอบนี้ (มีเฉพาะบรรทัดบันทึก)'];
+  return {text:lgsText(c, rows, sum), file:lgsFile(c, rows.length ? rows[0][0] : 0, rows.length ? rows[rows.length - 1][0] : 0), label:(cur ? 'รอบนี้ · ' : '') + lgsLabel(c, cur)};
+}
+async function lgsOut(full){   // สิ่งที่ปุ่มดาวน์โหลดและคัดลอกจะให้ ตามที่เลือกในช่องข้างปุ่ม · full = ตัวสร้างไฟล์แบบเดิม
+  const old = () => ({text:full(), file:logSpan().file, label:''});
+  try {
+    const s = $('lgsSel'), v = s && s.value ? s.value : 'cur';
+    if (!lgs.ok || !lgs.cur || v === 'all') return old();
+    const r = await lgsGet(v === 'cur' ? lgs.cur.id : +v);
+    if (s && v !== 'cur') s.value = 'cur';   // ครั้งต่อไปกลับมาที่รอบนี้ กันโหลดของเก่าซ้ำโดยไม่ตั้งใจ
+    return r || old();
+  } catch (e) { return old(); }
+}
+function lgsUi(){   // ช่องเลือกชุดข้างปุ่มดาวน์โหลด
+  try {
+    const s = $('lgsSel'); if (!s) return;
+    const o = (v, t) => Object.assign(document.createElement('option'), {value:String(v), textContent:t});
+    const sig = lgs.ok && lgs.cur ? lgs.metas.map(m => [m.id, m.live, m.end, m.on ? 1 : 0, m.cut || 0, m.ch, m === lgs.cur ? lgsHm(m.t1 || m.id) : ''].join(',')).join(';') : 'off|' + lgs.off;
+    if (sig === lgs.sig && s.options.length) return;
+    const keep = s.value; lgs.sig = sig; s.textContent = '';
+    if (!lgs.ok || !lgs.cur) { lgs.uiOk = false; s.append(o('all', 'ทุกบรรทัดในหน้านี้ (แบบเดิม)')); s.title = 'ตอนนี้ยังแยกบันทึกเป็นชุดไม่ได้: ' + lgs.off; return; }
+    s.title = 'เลือกว่าจะดาวน์โหลดหรือคัดลอกบันทึกของรอบไหน · ไลฟ์ 1 ครั้ง = 1 ชุด';
+    s.append(o('cur', 'รอบนี้ · ' + lgsLabel(lgs.cur, 1)));
+    const past = lgs.metas.filter(m => m !== lgs.cur).sort((a, b) => b.id - a.id);
+    const grp = (label, L) => { if (!L.length) return; const g = document.createElement('optgroup'); g.label = label; for (const m of L) g.append(o(m.id, lgsLabel(m))); s.append(g); };
+    grp('ไลฟ์ครั้งก่อน', past.filter(m => m.live)); grp('รอบที่ไม่ได้ต่อไลฟ์ (ซ้อม ทดสอบ)', past.filter(m => !m.live));
+    s.append(o('all', 'ทุกบรรทัดในหน้านี้ ไม่แยกรอบ (แบบเดิม)'));
+    s.value = lgs.uiOk && [...s.options].some(x => x.value === keep) ? keep : 'cur'; lgs.uiOk = true;   // เพิ่งเปลี่ยนจากแบบเดิมมาเป็นแยกชุด → ตั้งต้นที่ รอบนี้
+  } catch (e) {}
+}
+function lgsTick(){
+  try {
+    if (lgs.busy && Date.now() - lgs.busyAt > 15000) { lgs.busy = false; if (++lgs.fail >= 5) lgsOff('ที่เก็บในเครื่องไม่ตอบ'); }
+    lgsFlush();
+    const s = $('lgsSel'); if (s && document.activeElement !== s) lgsUi();
+  } catch (e) {}
+}
+setInterval(lgsTick, lgsMs('flush'));
+window.addEventListener('pagehide', () => { try { lgsFlush(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { try { if (document.hidden) lgsFlush(); } catch (e) {} });
+lgsBoot();
 
 /* ---------- ดัชนีคำ ---------- */
 let phraseIndex = [];
@@ -8691,6 +8956,7 @@ function euOnClose(ws, ev){
   const r = String(ev.reason || '');
   const info = `รหัส ${ev.code}${r ? ' · ' + r : ''}`;
   const notLive = ev.code === 4404 || ev.code === 4005 || /not.*live|offline|ended|no.*live|stream.*end/i.test(r);
+  if (notLive) lgsLiveOff();   // รุ่น 3.9.7: ไลฟ์จบ → ปิดช่วงไลฟ์ของบันทึกชุดนี้
   if (!notLive && ev.code !== 4429 && !/limit|quota|rate|too.?many|exceed/i.test(r) && (/api.?key|unauthori|forbidden|invalid.*key|jwt|not.*allowed/i.test(r) || ev.code === 4001 || ev.code === 4401 || ev.code === 4403)) {
     eu.wanted = false; euStatus('err', 'คีย์ยูเลอร์ใช้ไม่ได้ — ตรวจว่าคัดลอกครบ แล้วกด เชื่อมคอมเมนต์ ใหม่'); log('err', 'ยูเลอร์ไม่รับคีย์ (' + info + ')'); return;
   }
@@ -8797,12 +9063,13 @@ function euOnMessage(data){
       if (eu.hadDrop) { eu.hadDrop = false; try { nvAlert('up', 'eu'); } catch (e) {} }
      eu.roomOk = true; eu.tries = 0; eu.notLiveSince = 0; eu.limitRun = 0;
       euStatus('ok', `ต่อไลฟ์ @${euUser()} แล้ว · ได้คอมเมนต์ ${eu.count}`);
+      lgsLiveOn(m);   // รุ่น 3.9.7: ไลฟ์เริ่ม (หรือไลฟ์เดิมต่อกลับ) → บันทึกของไลฟ์ครั้งนี้
       log('sys', `ต่อคอมเมนต์จากไลฟ์ @${euUser()} สำเร็จ`);
       continue;
     }
     const g = euGift(m);
     if (g) {
-      if (!eu.roomOk) { eu.roomOk = true; eu.tries = 0; eu.notLiveSince = 0; eu.limitRun = 0; }
+      if (!eu.roomOk) { eu.roomOk = true; eu.tries = 0; eu.notLiveSince = 0; eu.limitRun = 0; lgsLiveOn(m); }
       if (gift.rawLogged < 2) { gift.rawLogged++; log('sys', 'ยูเลอร์ส่งของขวัญมา (ตัวอย่าง): ' + JSON.stringify(m).slice(0, 300)); }
       if (g.uid && g.uid === euUser()) continue;
       const og = euOld(g.at, performance.now(), roomFrame);
@@ -8811,7 +9078,7 @@ function euOnMessage(data){
       continue;
     }
     const c = euChat(m); if (!c) continue;
-    if (!eu.roomOk) { eu.roomOk = true; eu.tries = 0; eu.notLiveSince = 0; eu.limitRun = 0; }
+    if (!eu.roomOk) { eu.roomOk = true; eu.tries = 0; eu.notLiveSince = 0; eu.limitRun = 0; lgsLiveOn(m); }
     const text = c.text.replace(/\s+/g, ' ').trim();
     const now = performance.now();
     for (const [k, at] of eu.seen) if (now - at > 600000) eu.seen.delete(k);
@@ -9847,6 +10114,7 @@ function pageRetire(o){
   const m = $('startMsg'); if (m) m.textContent = 'หน้านี้หยุดแล้ว เพราะเปิดหลังบ้านหน้าใหม่ — ปิดหน้านี้ได้เลย';
   const sc = $('startCard'); if (sc) sc.classList.remove('hide');
   const bt = $('btnStart'); if (bt) bt.disabled = true;
+  lgsRetire();   // รุ่น 3.9.7
 }
 window.addEventListener('storage', e => {
   if (e.key !== 'brume-active' || !e.newValue || !started) return;
@@ -10279,31 +10547,37 @@ function bindUi(){
 
   $('btnWrong').onclick = () => { if (!lastAuto) return; stats.wrong++; log('mark', `แจ้งว่าเล่นผิด: ${lastAuto.cue.name} ← "${lastAuto.info.phrase}" (ได้ยินว่า: ${lastAuto.info.heard})`); renderStats(); };
   $('btnMiss').onclick = () => { stats.miss++; log('mark', `แจ้งว่าพูดแล้วไม่ดัง · ข้อความล่าสุดที่ได้ยิน: ${(finalText + ' ' + interimText).trim().slice(-80)}`); renderStats(); };
-  const logFullText = () => {   // รุ่น 3.0.8: ใช้ร่วมกันทั้งดาวน์โหลดและคัดลอก
+  const logStatLines = () => {   // รุ่น 3.9.7: ตัวเลขสรุปในหัวไฟล์ ใช้ทั้งไฟล์แบบเดิมและไฟล์แยกชุด
     const L = stats.lats.slice().sort((a, b) => a - b);
-    const head = [`บันทึกเครื่องเสียงบรูม ${VERSION}`, logSpan().text, `สร้างเมื่อ ${new Date().toLocaleString('th-TH')}`,
+    return [
       `เล่นเองจากเสียงพูด ${stats.plays} ครั้ง · ข้าม ${stats.skip} · แจ้งเล่นผิด ${stats.wrong} · แจ้งพูดแล้วไม่ดัง ${stats.miss}`,
       L.length ? `เวลาตอบสนอง กลางๆ ${L[Math.floor((L.length - 1) / 2)].toFixed(2)} วินาที · ช้าสุด ${L[L.length - 1].toFixed(2)} · ไม่เกิน 1 วินาที ${L.filter(x => x <= 1).length}/${L.length}` : 'ยังไม่มีตัวเลขเวลาตอบสนอง (ต้องใช้ดีพแกรม)',
       `ซ้อม: ${$('rehSum').textContent}`,
       `ดีพแกรม: รุ่น ${dg.model} · วิธีส่ง ${dg.mode || '-'} · ต่อใหม่ ${dg.restartCount} ครั้ง · ความหน่วงถอดเสียงเฉลี่ย ${dg.lags.length ? (dg.lags.reduce((a, b) => a + b, 0) / dg.lags.length).toFixed(2) : '-'} วินาที · ทิ้งชิ้นเสียง ${dg.dropped}`,
       `คอมเมนต์จากไลฟ์: ช่อง @${euUser()} · ส่งให้บรูม ${eu.count} · ข้าม ${eu.skipped} · ${$('euState').textContent}`,
-      `บรูม (เจมินาย): ${$('gemStats').textContent} · โมเดล ${gemModelId()} · เสียง ${gemVoiceTh(ST.settings.gemVoice)} · เปิดสาย ${gem.opened} ครั้ง · บุคลิก${ST.settings.gemPersona ? 'แก้เอง' : 'แบบเดิม'}`, ...bkFlagHead(), ''];
+      `บรูม (เจมินาย): ${$('gemStats').textContent} · โมเดล ${gemModelId()} · เสียง ${gemVoiceTh(ST.settings.gemVoice)} · เปิดสาย ${gem.opened} ครั้ง · บุคลิก${ST.settings.gemPersona ? 'แก้เอง' : 'แบบเดิม'}`, ...bkFlagHead()];
+  };
+  lgs.stats = logStatLines;
+  const logFullText = () => {   // รุ่น 3.0.8: ใช้ร่วมกันทั้งดาวน์โหลดและคัดลอก · รุ่น 3.9.7: ใช้เมื่อเลือก ทุกบรรทัดในหน้านี้ หรือเก็บแยกชุดไม่ได้
+    const head = [`บันทึกเครื่องเสียงบรูม ${VERSION}`, logSpan().text, `สร้างเมื่อ ${new Date().toLocaleString('th-TH')}`, ...logStatLines(), ''];
     const body = []; { let day = ''; for (const e of LOG) { const d = logDay(e.t); if (d !== day) { day = d; body.push(`===== วันที่ ${d} =====`); } body.push(`${hhmmss(e.t)}\t${KIND[e.kind] || e.kind}\t${e.msg}`); } }   // รุ่น 3.9.5: เส้นคั่นบอกวันที่ ทุกครั้งที่ข้ามวัน
     if (LOG_PREV) body.push('', '===== บันทึกรอบก่อนหน้า (ก่อนโหลดหน้าใหม่) =====', LOG_PREV);   // รุ่น 3.0.2
     return head.concat(body).join('\n');
   };
   $('btnCopyLog').onclick = async () => {   // รุ่น 3.0.8: ปุ่มดาวน์โหลดในเอดจ์ของพี่ไม่มีไฟล์ไปถึงโฟลเดอร์ดาวน์โหลด → คัดลอกแล้ววางในแชทคอสแทน
-    const txt = logFullText(); let ok = false;
+    const o = await lgsOut(logFullText), txt = o.text; let ok = false;   // รุ่น 3.9.7: ชุดที่เลือกในช่องข้างปุ่ม (ไลฟ์ครั้งเดียว)
     try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
     if (!ok) { try { const ta = Object.assign(document.createElement('textarea'), {value:txt}); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e) {} }
-    log(ok ? 'sys' : 'err', ok ? '📋 คัดลอกบันทึกแล้ว — ไปวางในแชทคอสได้เลย (กดคำสั่งวาง)' : 'คัดลอกบันทึกไม่ได้ — ใช้ปุ่มดาวน์โหลดบันทึกแทน');
+    log(ok ? 'sys' : 'err', ok ? `📋 คัดลอกบันทึกแล้ว${o.label ? ' (' + o.label + ')' : ''} — ไปวางในแชทคอสได้เลย (กดคำสั่งวาง)` : 'คัดลอกบันทึกไม่ได้ — ใช้ปุ่มดาวน์โหลดบันทึกแทน');
   };
-  $('btnDl').onclick = () => {
-    const blob = new Blob([logFullText()], {type:'text/plain;charset=utf-8'});
-    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:logSpan().file});
+  $('btnDl').onclick = async () => {   // รุ่น 3.9.7: ไฟล์ของชุดที่เลือกในช่องข้างปุ่ม (ไลฟ์ครั้งเดียว) · เก็บแยกชุดไม่ได้ = ไฟล์แบบเดิม
+    const o = await lgsOut(logFullText);
+    const blob = new Blob([o.text], {type:'text/plain;charset=utf-8'});
+    const a = Object.assign(document.createElement('a'), {href:URL.createObjectURL(blob), download:o.file});
     document.body.append(a); a.click(); a.remove();
+    if (o.label) log('sys', `💾 ดาวน์โหลดบันทึกแล้ว: ${o.label} · ชื่อไฟล์ ${o.file}`);
   };
-  $('btnLogClear').onclick = () => { LOG.length = 0; $('log').innerHTML = ''; Object.assign(stats, {plays:0, skip:0, lats:[], wrong:0, miss:0}); renderStats(); };
+  $('btnLogClear').onclick = () => { LOG.length = 0; $('log').innerHTML = ''; Object.assign(stats, {plays:0, skip:0, lats:[], wrong:0, miss:0}); renderStats(); lgsClear(); };   // รุ่น 3.9.7: บรรทัดต่อจากนี้เป็นบันทึกชุดใหม่
   $('btnRehReset').onclick = () => { for (const k of Object.keys(reh)) delete reh[k]; renderRehearsal(); };
 
   $('btnExport').onclick = () => {
