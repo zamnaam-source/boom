@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>จอแผนที่ร้าน</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- จอแผนที่ร้าน (พี่สั่ง 26 ธ.ค. 2569): แหล่ง "ลิงก์" ตัวที่สองในไลฟ์สตูดิโอ วางตรงหน้าพี่ พื้นโปร่ง
+     สั่ง "บูม เปิดแผนที่" / "บูม ปิดแผนที่" หรือกดปุ่มในหน้าหลังบ้าน · ปิดเองตามเวลาที่หลังบ้านบอก
+     หลังบ้านเงียบเกิน 16 วินาที = ปิดเอง กันแผนที่ค้างบังหน้า · ใส่ &demo=1 ท้ายลิงก์ตอนจัดตำแหน่ง แผนที่จะค้างไว้ให้เห็น -->
+<style>
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden}
+#map{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;opacity:0;transform:translateY(6%) scale(.86);transform-origin:50% 100%;transition:opacity .28s ease,transform .3s ease;pointer-events:none}
+#map.on{opacity:1;transform:none;transition:opacity .3s ease,transform .62s cubic-bezier(.2,1.45,.4,1)}
+#map img{width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
+#lk{position:absolute;left:8px;top:8px;font:600 15px/1.4 sans-serif;color:#fff;background:rgba(0,0,0,.72);padding:4px 10px;border-radius:8px;display:none}
+body.nokey #lk,body.demo #lk{display:block}
+</style>
+</head>
+<body>
+<div id="map"><img id="im" alt=""></div>
+<div id="lk"></div>
+<script>
+const VERSION = 'จอแผนที่ รุ่น 1.0 · 26 ธ.ค. 2569', SRC = window.__BRUME_MAP_IMG || 'shop/map.webp?v=1';
+const $ = id => document.getElementById(id), S = {on:false, tm:0, lastMsg:0, lastMap:0, ready:false, want:0};
+/* โหลดรูปรอไว้ก่อน พอสั่งจะได้ขึ้นทันที · โหลดไม่ได้ ลองใหม่เองทุก 8 วินาที */
+function load(n){ const im = $('im'); im.onload = () => { S.ready = true; if (S.want > Date.now()) show((S.want - Date.now()) / 1000); }; im.onerror = () => setTimeout(() => load((n || 0) + 1), 8000); im.src = SRC + (n ? '&r=' + n : ''); }
+function show(sec){ S.want = Date.now() + sec * 1000; clearTimeout(S.tm); S.tm = setTimeout(hide, sec * 1000 + 400); if (!S.ready) return; S.on = true; $('map').classList.add('on'); }
+function hide(){ if (document.body.classList.contains('demo')) return; S.want = 0; clearTimeout(S.tm); S.on = false; $('map').classList.remove('on'); }
+const seen = new Set();
+function onMsg(m){
+  if (!m || !m.type) return; S.lastMsg = Date.now();
+  const k = (m.sid || '') + ':' + (m.seq != null ? m.seq : m.at + m.type); if (seen.has(k)) return; seen.add(k); if (seen.size > 500) seen.clear();   // ตัวกลาง 3 ตัวส่งข่าวเดียวกันมาซ้ำ
+  if (m.type === 'map') { S.lastMap = Date.now(); if (m.on) show(Math.max(1, Math.min(600, +m.dur || 30))); else hide(); hello(); }
+  else if (m.type === 'hb' && m.map != null) {   // สัญญาณชีพทุก 5 วินาที แก้ข่าวที่หายระหว่างทาง
+    if (m.map > 0 && !S.on) show(m.map); else if (!m.map && S.on && Date.now() - S.lastMap > 3000) hide();
+  }
+  else if (m.type === 'mapreload' && m.ver && m.ver !== VERSION) { let t = 0; try { t = +sessionStorage.getItem('brume-map-reload') || 0; sessionStorage.setItem('brume-map-reload', String(Date.now())); } catch (e) {} if (Date.now() - t > 600000) location.replace(location.pathname + '?v=' + Date.now() + location.hash); }
+}
+setInterval(() => { if (S.on && Date.now() - S.lastMsg > 16000) hide(); }, 2000);
+/* ทางรับข่าวจากหลังบ้าน: MQTT 3.1.1 แบบย่อ เหมือนจอบูม ใช้ตัวกลางฟรีสาธารณะหลายตัวพร้อมกัน หลุดแล้วต่อใหม่เอง */
+function MqttMini(urls, clientId, onMessage, onStatus){
+  const enc = new TextEncoder(), dec = new TextDecoder(), str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const rl = n => { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n > 0) d |= 128; o.push(d); } while (n > 0); return o; };
+  const pkt = (t, body) => { const h = [t, ...rl(body.length)], u = new Uint8Array(h.length + body.length); u.set(h, 0); u.set(body, h.length); return u; };
+  const subs = new Set(), conns = urls.map((url, i) => ({url, i, ws:null, up:false, tries:0, timer:0, ping:0})); let pid = 1, dead = false; const nextPid = () => { pid = pid >= 65535 ? 1 : pid + 1; return [pid >> 8, pid & 255]; };
+  const status = () => { try { onStatus && onStatus(conns.filter(c => c.up).length); } catch (e) {} };
+  function retry(c){ c.tries++; c.timer = setTimeout(() => open(c), Math.min(30000, 1000 * Math.pow(2, Math.min(c.tries, 5)))); }
+  function open(c){
+    clearTimeout(c.timer); if (dead) return; let ws; try { ws = new WebSocket(c.url, ['mqtt']); } catch (e) { retry(c); return; }
+    c.ws = ws; ws.binaryType = 'arraybuffer'; let buf = new Uint8Array(0); const guard = setTimeout(() => { if (!c.up) { try { ws.close(); } catch (e) {} } }, 12000);
+    ws.onopen = () => { try { ws.send(pkt(0x10, [...str('MQTT'), 4, 2, 0, 45, ...str(clientId + '-' + c.i)])); } catch (e) {} };
+    ws.onmessage = ev => {
+      const d = new Uint8Array(ev.data), nb = new Uint8Array(buf.length + d.length); nb.set(buf, 0); nb.set(d, buf.length); buf = nb;
+      while (buf.length >= 2) {
+        let mul = 1, len = 0, i = 1, b; do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * mul; mul *= 128; } while (b & 128);
+        if (buf.length < i + len) return; const b0 = buf[0], body = buf.slice(i, i + len); buf = buf.slice(i + len); handle(c, b0, body, guard);
+      }
+    };
+    ws.onerror = () => {}; ws.onclose = () => { clearTimeout(guard); clearInterval(c.ping); const was = c.up; c.up = false; c.ws = null; if (was) status(); retry(c); };
+  }
+  function handle(c, b0, body, guard){
+    const type = b0 & 0xF0;
+    if (type === 0x20) {
+      clearTimeout(guard); if (body[1] !== 0) { try { c.ws.close(); } catch (e) {} return; }
+      c.up = true; c.tries = 0; for (const t of subs) { try { c.ws.send(pkt(0x82, [...nextPid(), ...str(t), 0])); } catch (e) {} }
+      clearInterval(c.ping); c.ping = setInterval(() => { try { c.ws && c.ws.send(new Uint8Array([0xC0, 0])); } catch (e) {} }, 20000); status();
+    } else if (type === 0x30) { const tl = (body[0] << 8) | body[1]; let off = 2 + tl; if (b0 & 0x06) off += 2; try { onMessage(dec.decode(body.subarray(off))); } catch (e) {} }
+  }
+  conns.forEach(open);
+  return {sub(t){ subs.add(t); conns.forEach(c => { if (c.up) { try { c.ws.send(pkt(0x82, [...nextPid(), ...str(t), 0])); } catch (e) {} } }); },
+    pub(t, x){ const body = [...str(t), ...enc.encode(x)]; conns.forEach(c => { if (c.up && c.ws) { try { c.ws.send(pkt(0x30, body)); } catch (e) {} } }); },
+    close(){ dead = true; conns.forEach(c => { clearTimeout(c.timer); clearInterval(c.ping); if (c.ws) { c.ws.onclose = null; try { c.ws.close(); } catch (e) {} } c.up = false; }); }};
+}
+const BROKERS = window.__BRUME_MQTT_URLS || ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const link = {key:'', mq:null}, id = 'boom-map-' + Math.random().toString(36).slice(2, 10);
+function hello(){ if (link.mq) link.mq.pub('brume/' + link.key + '/scr', JSON.stringify({type:'maphello', ver:VERSION, at:Date.now(), on:S.on, id})); }
+(function start(){
+  const h = location.hash + '&' + location.search, q = /[#&?]k=([A-Za-z0-9_-]{6,64})/.exec(h); load(0);
+  if (/[#&?]demo=1/.test(h)) { document.body.classList.add('demo'); $('lk').textContent = 'ตัวอย่างไว้จัดตำแหน่ง · เสร็จแล้วลบ demo=1 ท้ายลิงก์'; const t = setInterval(() => { if (S.ready) { clearInterval(t); S.on = true; $('map').classList.add('on'); } }, 200); }
+  /* รหัสจับคู่: จากท้ายลิงก์ (#k=…) · ลิงก์ไม่มีรหัส = ใช้รหัสของจอบูมที่เปิดอยู่ในไลฟ์สตูดิโอเครื่องเดียวกัน (จอบูม 3.4 จดไว้ให้) */
+  const saved = () => { try { const v = localStorage.getItem('brume-link-key') || ''; return /^[A-Za-z0-9_-]{6,64}$/.test(v) ? v : ''; } catch (e) { return ''; } };
+  const go = k => { if (!k || k === link.key) return; if (link.mq) link.mq.close(); link.key = k; document.body.classList.remove('nokey');
+    link.mq = MqttMini(BROKERS, id, text => { let m; try { m = JSON.parse(text); } catch (e) { return; } if (m && m.type === 'ping') { hello(); return; } onMsg(m); }, () => hello()); link.mq.sub('brume/' + k + '/ev'); };
+  if (q) go(q[1]); else { go(saved()); const n0 = Date.now(); setInterval(() => { go(saved()); if (!link.key && Date.now() - n0 > 6000 && !document.body.classList.contains('demo')) { document.body.classList.add('nokey'); $('lk').textContent = 'จอแผนที่: รอรหัสจากจอบูม'; } }, 2000); }
+  setInterval(hello, 10000);
+})();
+window.__brumeMap = {onMsg, show, hide, S, VERSION};
+</script>
+</body>
+</html>

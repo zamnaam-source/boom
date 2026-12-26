@@ -188,6 +188,8 @@ body.debug #lk,body.nokey #lk{display:block}
 #bpic .ai{position:absolute;right:30px;bottom:20px;background:rgba(0,0,0,.67);color:#fff;font-weight:500;font-size:28px;line-height:1;padding:8px 14px 10px;border-radius:16px;letter-spacing:.5px}
 #bpic .ct{position:absolute;left:14px;top:12px;background:rgba(0,0,0,.6);color:#ffe3a0;font-weight:600;font-size:22px;line-height:1;padding:6px 12px 8px;border-radius:12px}
 #bpic .ct{display:none!important}
+#bpSet{position:absolute;right:24px;top:20px;display:none;background:rgba(20,12,6,.78);border:2px solid #d4ad57;color:#ffe3a0;font-weight:600;font-size:38px;line-height:1.1;padding:7px 20px 11px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#bpSet.on{display:block}   /* รุ่น 3.4: กลิ่นนี้อยู่เซตไหน · มุมขวาบนของรูปไม่มีตัวหนังสือ */
 #bpic.wide .ai{display:none}   /* รูปแบบใหม่ 16:9 มีป้าย ภาพ ai ในรูปแล้ว ไม่ใส่ซ้ำ · รูปเก่ายังใส่ป้ายให้ */
 #bsum{position:absolute;left:8px;top:0;width:1064px;height:580px;box-sizing:border-box;padding:24px 36px;border-radius:30px;background:rgba(18,18,18,.84);border:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;opacity:0;transform:translateY(18px);transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.2,.4,1);z-index:8;pointer-events:none}
 #bsum.show{opacity:1;transform:none}
@@ -219,14 +221,14 @@ body.bkhint #wheel{opacity:.25}
   <div id="gift"><div class="card"><img class="ava" id="gAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="gAva0"></div><div style="min-width:0"><div class="who" id="gWho"></div><div class="uid" id="gUid"></div><div class="thx" id="gThx">ขอบคุณสำหรับของขวัญค่ะ</div><div class="say" id="gSay"></div><div class="items" id="gItems"></div></div></div></div>
   <div id="win"><div class="card"><div class="head">🏆 ผู้ได้รับรางวัล · ตอบถูกคนแรก</div><div class="row"><img class="ava" id="wAva" alt="" referrerpolicy="no-referrer"><div class="ava0" id="wAva0"></div><div style="min-width:0"><div class="who" id="wWho"></div><div class="uid" id="wUid"></div><div class="ans">คำตอบ: <b id="wAns"></b></div></div></div></div></div>
   <div id="bhint"><div class="t" id="bhT"></div><div class="x" id="bhX"></div><div class="s" id="bhS"></div></div>
-  <div id="bpic"><img id="bpImg" alt=""><div class="fb"><b id="bpFr"></b><i id="bpTh"></i></div><div class="ct" id="bpCt"></div><div class="ai">ภาพ ai</div></div>
+  <div id="bpic"><img id="bpImg" alt=""><div class="fb"><b id="bpFr"></b><i id="bpTh"></i></div><div class="ct" id="bpCt"></div><div id="bpSet"></div><div class="ai">ภาพ ai</div></div>
   <div id="bshop"><div class="ph"><img id="shA" alt=""><span>หน้าร้าน ณา เพอร์ฟูม</span></div><div class="ph"><img id="shB" alt=""><span><i>โซนทดลอง</i>คุณภาพหลักหมื่น</span></div></div>
   <div id="bsum"><div class="t" id="bsT"></div><div class="ls" id="bsL"></div></div>
   <div id="cd"><div class="disc"></div><svg viewBox="0 0 142 142" aria-hidden="true"><circle class="trk" cx="71" cy="71" r="60"/><circle class="arc" id="cdArc" cx="71" cy="71" r="60"/></svg><div class="num" id="cdNum">20</div></div>
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 3.3 · 25 ธ.ค. 2569';   // รุ่น 3.3 (พี่สั่ง 25 ธ.ค.): ป้ายคนสั่งแล้วและคำชมลูกค้า หน้าตาเดียวกับการ์ดคนส่งของขวัญ · รูปหน้าร้านและโซนทดลอง ·   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
+const VERSION = 'จอบูม รุ่น 3.4 · 26 ธ.ค. 2569';   // รุ่น 3.4 (พี่สั่ง 26 ธ.ค.): เลขชุดบนรูปกลิ่น · ป้ายขอบคุณที่พี่สั่งด้วยเสียง ·   // รุ่น 3.3 (พี่สั่ง 25 ธ.ค.): ป้ายคนสั่งแล้วและคำชมลูกค้า หน้าตาเดียวกับการ์ดคนส่งของขวัญ · รูปหน้าร้านและโซนทดลอง ·   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -562,10 +564,10 @@ function hideScentCard(){
 let giftTimer = 0, giftWait = null;
 function showGift(g){
   if (document.getElementById('win').classList.contains('show')) { giftWait = g; return; }   // การ์ดผู้ได้รับรางวัลขึ้นอยู่ → รอให้หายก่อน
-  const box = document.getElementById('gift'), kind = g.kind === 'order' || g.kind === 'praise' ? g.kind : '';   // รุ่น 3.3: การ์ดเดียวกัน 3 แบบ · ส่งของขวัญ · สั่งแล้ว · คำชม
+  const box = document.getElementById('gift'), kind = g.kind === 'order' || g.kind === 'praise' ? g.kind : g.kind === 'thanks' ? 'order' : '';   // รุ่น 3.3: การ์ดเดียวกัน 3 แบบ · ส่งของขวัญ · สั่งแล้ว · คำชม
   if (kind) bkPicOff();
   box.classList.toggle('order', kind === 'order'); box.classList.toggle('praise', kind === 'praise');
-  document.getElementById('gThx').textContent = kind === 'order' ? 'ขอบคุณที่สั่งซื้อค่ะ' : 'ขอบคุณสำหรับของขวัญค่ะ';
+  document.getElementById('gThx').textContent = g.kind === 'thanks' ? 'ขอบคุณมากค่ะ' : kind === 'order' ? 'ขอบคุณที่สั่งซื้อค่ะ' : 'ขอบคุณสำหรับของขวัญค่ะ';
   { const sy = document.getElementById('gSay'), t = kind === 'praise' ? String(g.text || '').trim() : '', n = [...t].length; sy.textContent = t ? '“' + t + '”' : ''; sy.classList.toggle('s', n > 62 && n <= 105); sy.classList.toggle('xs', n > 105); }
   setWho('gWho', 'gUid', g.name, g.uid);
   setAva('gAva', 'gAva0', g.avatar, g.name);
@@ -680,6 +682,7 @@ function bkPic(m){
   img.onload = () => box.classList.toggle('wide', img.naturalWidth > img.naturalHeight * 1.4);   // รูปแบบใหม่ 16:9 มีป้าย ภาพ ai ในรูปแล้ว
   if (srcs.length) { img.src = srcs[0]; if (img.complete && img.naturalWidth) img.onload(); } else box.classList.add('nofile');
   document.getElementById('bpCt').textContent = m.n > 1 ? `${m.i}/${m.n}` : '';
+  { const s = document.getElementById('bpSet'); s.textContent = m.set || ''; s.classList.toggle('on', !!m.set); }   // รุ่น 3.4
   box.classList.add('show'); document.body.classList.add('bkpic');
   if (m.fam) pointScent(m.name, m.fam);
   clearTimeout(bkT); bkT = setTimeout(bkPicOff, ((+m.dur || 15) + 25) * 1000);   // กันข่าวปิดหายระหว่างทาง
@@ -866,6 +869,7 @@ function linkStart(){
   const q = /[#&?]k=([A-Za-z0-9_-]{6,64})/.exec(location.hash + '&' + location.search);
   link.key = q ? q[1] : '';
   if (!link.key) { document.body.classList.add('nokey'); lkShow(); return; }
+  try { localStorage.setItem('brume-link-key', link.key); } catch (e) {}   // รุ่น 3.4: จอแผนที่ในไลฟ์สตูดิโอเครื่องเดียวกันใช้รหัสนี้ต่อได้เอง
   const id = 'boom-scr-' + Math.random().toString(36).slice(2, 10);
   const hello = () => { if (link.mq) link.mq.pub('brume/' + link.key + '/scr', JSON.stringify({type:'hello', ver:VERSION, at:Date.now(), clips:clipsOn, id})); };
   link.mq = MqttMini(LINK_BROKERS, id, (topic, text) => {
