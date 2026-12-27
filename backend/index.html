@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.9.9</title>
+<title>เครื่องเสียงบรูม รุ่น 3.9.10</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -154,6 +154,8 @@ dialog textarea{width:100%;height:190px}
       <div class="small" id="mxNow" style="margin-top:6px;color:#e2b94a"></div>
       <div class="row" id="mxCtr" style="margin:6px 0"></div>
       <div class="small muted">พูดสั่งได้: "บูม เพลงดังขึ้น" · "บูม เพลงตอนพูดเบาลง" · "บูม เอฟเฟกต์เบาลง" · "บูม เสียงบูมเบาลง" · "บูม เพลงระดับ 4" · "บูม เสียงกลับค่าเดิม"</div>
+      <label class="opt small" style="margin-top:8px"><input type="checkbox" id="mxUnlock"> ปลดล็อกแถบเลื่อนแบบเก่า (ความดังเพลง · หรี่เพลงตอนพูด · ความดังเอฟเฟกต์ · ความดังเสียงบูม)</label>
+      <div class="small muted">ใหม่ รุ่น 3.9.10 · แถบเลื่อนแบบเก่าล็อกไว้กันมือโดน ระดับเสียงปรับด้วยปุ่ม + − ข้างบนหรือพูดสั่งได้ตามเดิม · เปิดหน้าใหม่ทุกครั้งจะล็อกให้เอง</div>
       <div class="row small" style="margin-top:8px"><span>แถบในไลฟ์สตูดิโอ: ไมค์</span><input type="number" id="lsMic" style="width:64px"><span>% · ลำโพง</span><input type="number" id="lsSpk" style="width:64px"><span>%</span><label class="opt"><input type="checkbox" id="mxScr"> ขึ้นแถบบนจอบูมในไลฟ์ด้วย</label></div>
     </section>
     <section class="card">
@@ -329,6 +331,8 @@ dialog textarea{width:100%;height:190px}
             <div class="small muted">ใหม่ รุ่น 3.9.8 · กลิ่นที่ไม่อยู่ในชุดไหน บูมอ่านคอมเมนต์อย่างเดียว ไม่ขึ้นรูป · พี่สั่งเอง เช่น "บูม ขอดูกลิ่นชูรนาล" ยังขึ้นรูปกลิ่นนั้นใบเดียว · ไม่ติ๊ก = ลูกค้าเอ่ยชื่อกลิ่น ขึ้นรูปกลิ่นนั้นใบเดียวแบบรุ่น 3.9.7</div>
             <label class="opt" style="margin-top:8px"><input type="checkbox" id="s13Game"> กันเฉลยระหว่างเกมทายชื่อกลิ่น: คอมเมนต์ลูกค้าที่จะทำให้ขึ้นเซตที่มีกลิ่นคำตอบ บูมอ่านคอมเมนต์อย่างเดียว ไม่ขึ้นเซตนั้น</label>
             <div class="small muted">ใหม่ รุ่น 3.9.9 · ตอนเริ่มเกม บูมไม่สุ่มกลิ่นที่รูปอยู่บนจอหรือรอคิวอยู่เป็นคำตอบ · พี่สั่งเอง เช่น "บูม ขอดูชุด 10" ยังขึ้นตามที่สั่ง · ไม่ติ๊ก = เหมือนรุ่น 3.9.8</div>
+            <label class="opt" style="margin-top:8px"><input type="checkbox" id="s13Seq"> พี่สั่งหลายเซตในประโยคเดียว ขึ้นทีละเซตต่อกัน: เช่น "บูม แนะนำเซต 12 กับเซต 13" เซต 12 ขึ้นจนจบ แล้วเซต 13 ขึ้นต่อเอง (ครั้งละไม่เกิน 3 เซต)</label>
+            <div class="small muted">ใหม่ รุ่น 3.9.10 · อยากข้ามไปเซตถัดไป พูด "บูมต่อ" · พูด "บูม เอารูปลง" หรือสั่งรูปชุดใหม่ = เซตที่รอต่อไม่ขึ้นแล้ว · พี่พูดคำว่า เทียบ ต่างกัน หรือ ยังขึ้นการ์ดเทียบใบเดียวเหมือนเดิม · คอมเมนต์ลูกค้าไม่เกี่ยว · ไม่ติ๊ก = การ์ดเทียบใบเดียวแบบรุ่น 3.9.9</div>
             <label class="opt" style="margin-top:8px"><input type="checkbox" id="rdWait"> รอพี่อ่านอารมณ์กลิ่น: ระหว่างรูปกลิ่นหรือการ์ดเซตอยู่บนจอ บูมยังไม่อ่านคอมเมนต์ลูกค้า จนพี่อ่านจบ พี่เงียบ 4 วินาที หรือรูปลงจอ</label>
             <div class="small muted">ใหม่ รุ่น 3.9.5 · บูมรู้ว่าพี่กำลังอ่านจากคำที่ตรงกับอารมณ์กลิ่นบนรูป · อยากให้อ่านคอมเมนต์เลย พูด "บูม อ่านคอมเมนต์" · ไม่ติ๊ก = คอมเมนต์เข้ามาบูมอ่านทันทีแบบรุ่น 3.9.4</div>
             <div class="row" style="margin-top:8px"><input type="text" id="s13Q" placeholder="ลองพิมพ์คำถามลูกค้า เช่น อยากได้กลิ่นวานิลลา ไปเซตไหนดีคะ" style="flex:1;min-width:220px"><button class="btn small" id="btnS13Q">ดูว่าบูมเลือกชุดไหน</button><button class="btn small" id="btnS13Go">▶ ลองขึ้นจอ</button></div>
@@ -488,7 +492,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.9.9 · 27 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.9.10 · 27 ธ.ค. 2569';
 /* ==================== รุ่น 3.9.0 ทดลอง (พี่สั่ง 25 ธ.ค. 2569 "ให้ทำไฟล์ทดลองนี้เลย"): สมองใหม่ ====================
    เอไออ่านทั้งประโยค ดูว่าอะไรอยู่บนจอ และเพิ่งคุยเรื่องอะไร แล้วตัดสินว่าจะขึ้นอะไร แทนกฎจับคำ
    โค้ดเหลือ 3 หน้าที่: กรองคำต้องห้ามของติ๊กต็อกก่อนถึงเอไอ · คำสั่งตายตัว (บูมต่อ เกม ระดับเสียง) · ตรวจคำตอบกับข้อมูลกลิ่นจริงก่อนขึ้นจอ
@@ -671,7 +675,7 @@ function hbSane(r, text, voice){   // รุ่น 3.9.1: ตรวจคำต�
   const t = String(text || '');
   if (r.act === 'read' && !/อ่าน|คอมเม|พิมพ์|ถามอะไร/.test(t.replace(/\s+/g, ''))) r.act = 'none';   // จะอ่านคอมเมนต์ พี่ต้องพูดคำว่าอ่านหรือคอมเมนต์จริง
   if (voice && r.act === 'set') {   // เลขชุดที่พูดชัด เครื่องอ่านตรงตัว ไม่ให้เอไอเดา (พูดเซตที่สิบเอ็ด เอไอตอบเซต 10) · ไม่ได้พูดเลข ใช้ตัวเลือกชุดเดิมที่ปรับมาแล้ว
-    try { const n = s13Nos(s13Txt(t)).nos; if (n.length) r.sets = n.slice(); else { const p = s13Host(t); if (p && p.mode === 'one' && p.S) r.sets = [p.S.no]; } } catch (e) {}
+    try { const n = s13Nos(s13Txt(t)).nos; if (n.length) r.sets = n.slice(); else { const p = s13Host(t); if (p && p.mode === 'one' && p.S) { if (!hbKeepSet(r, p, t)) r.sets = [p.S.no]; else logOnce('hbkeep', 'sys', `🧠 พี่ขอเซตโดยไม่พูดเลข ตัวเลือกชุดเดิมไม่รู้จักคำที่ขอ (ได้แค่ ${s13Title(p.S)}) — ใช้ชุดที่สมองใหม่เลือก: ชุด ${r.sets[0]}`, 4000); } } } catch (e) {}   // รุ่น 3.9.10
   }
   if (voice) try {   // รุ่น 3.9.4 (ไลฟ์ 25 ธ.ค. 22:55 23:07): ดูเฉพาะท่อนหลังชื่อบูมครั้งสุดท้าย
     const k0 = hostCmdNorm(t), M = [...k0.matchAll(new RegExp(HC_NAME_RX.source, 'g'))].pop(), seg = s13Txt(M ? k0.slice(M.index + M[0].length) : k0).replace(/\s+/g, ''), L = s13List();
@@ -866,12 +870,16 @@ function hbDo(r, item, was){   // ทำตามคำตัดสินขอ�
   const a = r.act;
   if (a === 'none') return false; if (a === 'x') return xRun(r.x, 'เสียง');
   if (a === 'pin') { bkPinEnsure(item.text); log('sys', '📌 พี่ขอเสริม — บูมเงียบ เครื่องปักหมุดไว้ในบันทึกแล้ว'); return true; }
-  if (a === 'next') { gemStopSet('พี่สั่งเอารูปลง'); return true; }
+  if (a === 'next') { s13SeqDrop('พี่สั่งเอารูปลง'); gemStopSet('พี่สั่งเอารูปลง'); return true; }   // รุ่น 3.9.10
   if (a === 'read') { bkReadCmd(); return true; }
   if (a === 'again') { bkAgain(); return true; }
   if (/^game_/.test(a)) { gameDo((a === 'game_start' && !(game.on && /ใบ้/.test(item.text))) || (a === 'game_hint' && !game.on) ? 'start' : a === 'game_start' ? 'hint' : {game_hint:'hint', game_reveal:'reveal', game_end:'end'}[a], 'เสียง'); return true; }
   if (a === 'shop') return shopRun('host', item);
   if (a === 'ask') { bkAskShow(item, gemStripWake(norm(item.text)).slice(-24)); return true; }
+  if (a === 'set' && s13SeqOk(r.sets, item.text)) {   // รุ่น 3.9.10: แต่ละเซตสร้างแบบเดียวกับตอนพี่สั่งเซตเดียว
+    const ms = r.sets.map(n => hbMake(Object.assign({}, r, {sets:[n]}), item)).filter(x => x && x.set && x.set.set13 && x.set.cards.length);
+    if (ms.length === r.sets.length) return s13SeqGo(ms.map(x => x.set), item);
+  }
   const m = hbMake(r, item); if (!m) return false;
   if (hbOnScreen(m.key) && !was) { log('skip', `🧠 ${hbWhat(r)} เพิ่งขึ้นจออยู่แล้ว — ไม่เริ่มใหม่`); return true; }
   bk.ask = null; item.outDone = true; Object.assign(m.set, {from:'host', hostItem:item, srcText:item.text, sig:''}); if (!m.set.set13) bkHostNote(m.set); picsRun(m.set); return true;
@@ -1142,7 +1150,7 @@ const S13_SPELL = [   // คำที่ลูกค้าพิมพ์ผิ�
   [/(หวาน|เข้ม|ฉุน|แรง|ดอกไม้|แป้ง|มัสก์|วานิลลา|กุหลาบ|เครื่องเทศ)\s*(?:น้อย(?:ๆ|\s*(?:ที่)?สุด|\s*หน่อย)?|ไม่(?:มาก|เยอะ))/g, 'ไม่$1 ']];   // หวานน้อยสุด = ไม่หวาน
 const s13Fix = t => S13_SPELL.reduce((x, [a, b]) => x.replace(a, b), String(t || ''));
 function s13Txt(raw){   // ตัวเล็ก ยังมีช่องว่าง · ญ. ช. → ผู้หญิง ผู้ชาย · เลขไทย → เลขอารบิก
-  return s13Fix(bkTypo(sttFix(String(raw || '')))).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/(^|[\s(,])ญ\.?(?=$|[\s),])/g, '$1ผู้หญิง').replace(/(^|[\s(,])ช\.?(?=$|[\s),])/g, '$1ผู้ชาย').toLowerCase().replace(/(?<!รี|คอร์|ออฟ|อัพ)เซ[็้่]?[ทด](?!ิ)|เซ[็้่]ต|เช็[ตท]|(?<![ก-ฮ])เช[ตท](?!วัน|ุ)/g, 'เซต').replace(/\s+/g, ' ').trim();
+  return s13Fix(bkTypo(sttFix(String(raw || '')))).replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)).replace(/(^|[\s(,])ญ\.?(?=$|[\s),])/g, '$1ผู้หญิง').replace(/(^|[\s(,])ช\.?(?=$|[\s),])/g, '$1ผู้ชาย').toLowerCase().replace(/(?<!รี|คอร์|ออฟ|อัพ)เซ[็้่]?[ทด](?!ิ)|เซ[็้่]ต|เช็[ตท]|(?<![ก-ฮ])เช[ตท](?!วัน|ุ)/g, 'เซต').replace(/((?:เซต|ชุด)\s*(?:ที่\s*)?)สิ(?=สาม|สอง|เอ็ด)/g, '$1สิบ').replace(/\s+/g, ' ').trim();
 }
 function s13Nos(s){   // เลขชุดที่พูดถึง เช่น ชุด 6 · เซตที่หก · ชุด 4 กับ 8 → {nos, over}
   const L = s13List(), out = [], over = [], rx = new RegExp('(?:' + S13_W + '|ชุด)\\s*' + S13_H + S13_N, 'g'), more = new RegExp('\\s*(?:,|และ|กับ|หรือ|/|&|\\+|\\s)\\s*(?:(?:' + S13_W + '|ชุด)\\s*)?' + S13_H + S13_N, 'y');
@@ -1637,6 +1645,71 @@ function s13GameAvoid(pool){   // ตอนเริ่มเกม: กลิ�
     return out;
   } catch (e) { return pool; }
 }
+/* ---------- รุ่น 3.9.10 (พี่สั่ง 27 ธ.ค. 2569 16:35 หลังไลฟ์ 13:26–15:39) ----------
+   1) พี่สั่งหลายเซตในประโยคเดียว ("บูม แนะนำเซต 12 กับแนะนำเซต 13") → ขึ้นทีละเซตต่อกัน (เดิม: การ์ดเทียบใบเดียว 18 วินาที ไม่มีรูป)
+      พี่พูดคำเทียบ (เทียบ ต่างกัน เหมือนกัน หรือ) หรือเกิน 3 เซต → การ์ดเทียบแบบเดิม · คอมเมนต์ลูกค้าไม่เข้าทางนี้ · ไม่ติ๊กช่อง s13Seq = เหมือนรุ่น 3.9.9
+   2) พี่ขอเซตโดยไม่พูดเลข และตัวเลือกชุดเดิมไม่รู้จักคำที่ขอ (ได้แค่ชุดรวมของเพศนั้น) → ใช้ชุดที่สมองใหม่เลือก (13:35 "ผู้ชายที่มีสีเขียว เซตไหน" สมองใหม่ตอบ 12 เครื่องเคยเปลี่ยนเป็น 2)
+   3) รูปหน้าร้านขึ้นจอเมื่อไหร่ แผนที่ร้านขึ้นตามทันที (ช่อง shopMap)
+   4) เสียงอ่านคอมเมนต์ยาวเกินข้อความ → ตัดส่วนเกินทิ้ง ไม่อ่านซ้ำ (13:44 ข้อความราว 6 วินาที เจมินายส่งเสียงมา 40 วินาที · ช่อง ovGuard) */
+const S13_SEQ_CMP = /เทียบ|เปรียบ|ต่าง|เหมือน|คล้าย|หรือ|ไหนดี|อันไหน|(?:ชุด|เซต)ไหน|ดีกว่า|กว่ากัน|vs/;
+function s13SeqOn(){ return ST.settings.s13Seq !== false; }
+function s13SeqOk(nos, text){   // พี่เอ่ยเลขชุด 2–3 ชุด และไม่ได้ขอให้เทียบ
+  try {
+    if (!s13SeqOn() || !Array.isArray(nos) || nos.length < 2 || nos.length > 3 || new Set(nos).size !== nos.length) return false;
+    const L = s13List(); if (!nos.every(n => L.some(S => S.no === n))) return false;
+    const k = hostCmdNorm(s13Txt(text)), m = /(?:เซต|ชุด)(?:ที่|เบอร์|หมายเลข|เลขที่|เลข)?(?:\d|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)/.exec(k);
+    return !S13_SEQ_CMP.test(m ? k.slice(Math.max(0, m.index - 12)) : k.slice(-80));
+  } catch (e) { return false; }
+}
+function s13SeqDrop(why){   // เซตที่รอขึ้นต่อจากคำสั่งก่อน ไม่ต้องขึ้นแล้ว
+  try {
+    const out = gem.queue.filter(x => x && x.kind === 'pics' && x.seq13); if (!out.length) return 0;
+    gem.queue = gem.queue.filter(x => !out.includes(x));
+    for (const x of out) if (x.plan && x.plan.S) s13.seen.delete(x.plan.S.no);   // ยังไม่ได้ขึ้นจอ
+    log('sys', `🧴 ${why} — เซตที่รอขึ้นต่อจากคำสั่งก่อน ${out.length} ชุด ไม่ขึ้นแล้ว (${out.map(x => x.label).join(' · ')})`); gemRenderQueue(); return out.length;
+  } catch (e) { return 0; }
+}
+function s13SeqGo(sets, item){   // sets = ของที่ขึ้นจอ เรียงตามที่พี่พูด · ชุดแรกขึ้นทันที ที่เหลือรอคิวหน้าสุด ขึ้นเองเมื่อจอว่าง
+  s13SeqDrop('พี่สั่งหลายเซตชุดใหม่');
+  const id = Date.now(), now = performance.now(), n = sets.length;
+  sets.forEach((s, i) => Object.assign(s, {from:'host', hostItem:item, srcText:item.heardText || item.text, sig:'', seq13:id, seqI:i + 1, seqN:n, t:now}));
+  bk.ask = null; item.outDone = true;
+  log('sys', `🧴 พี่สั่ง ${n} เซตในประโยคเดียว — ขึ้นทีละเซตต่อกัน บูมไม่พูด: ${sets.map(s => s.label).join(' → ')} · อยากข้ามไปเซตถัดไป พูด "บูมต่อ"`);
+  const c = bk.cur, same = c && !c.finished && c.item && c.item.set13 && c.item.key === sets[0].key && now - c.bkStart < 25000;
+  gem.queue.unshift(...sets.slice(1)); gemRenderQueue();
+  if (same) { c.item.seq13 = id; log('skip', `🧴 ${sets[0].label} เพิ่งขึ้นจออยู่แล้ว — ไม่เริ่มใหม่ เซตที่เหลือขึ้นต่อจากชุดนี้`); }
+  else picsRun(sets[0]);
+  return true;
+}
+function hbKeepSet(r, p, t){   // true = ใช้ชุดที่สมองใหม่เลือก ไม่ให้ตัวเลือกชุดเดิมทับ
+  try {
+    if (!p || p.C || !p.S || !r || !Array.isArray(r.sets) || r.sets.length !== 1 || r.sets[0] === p.S.no || p.head !== 'แนะนำ' + s13Title(p.S)) return false;   // p.C = ตัวเลือกเดิมเลือกจากโน้ต แนว หรืออารมณ์ที่รู้จัก → ใช้ของเดิม
+    const B = s13List().find(S => S.no === r.sets[0]); if (!B) return false;
+    if ((p.S.sex === 'm' || p.S.sex === 'f') && B.sex !== p.S.sex && B.sex !== 'u') return false;   // พี่บอกเพศ ชุดของสมองใหม่ต้องเป็นเพศนั้นหรือทุกเพศ
+    return s13Left(hostCmdNorm(s13Txt(hbTail(t)))).length >= 3;   // มีคำที่ตัวเลือกเดิมไม่รู้จัก (เกณฑ์เดียวกับฝั่งคอมเมนต์ลูกค้า)
+  } catch (e) { return false; }
+}
+function shopMap(){   // รูปหน้าร้านขึ้นจอ → แผนที่ร้านขึ้นตาม (เปิดอยู่แล้วและเหลือนานพอ = ไม่เริ่มนับใหม่)
+  try { if (ST.settings.shopMap === false || mapLeft() >= SHOP_SEC()) return; mapGo(true, 'ขึ้นตามรูปหน้าร้าน'); } catch (e) {}
+}
+function ovOn(){ return ST.settings.ovGuard !== false; }
+function ovNeed(it){   // ข้อความนี้ควรใช้เสียงราวกี่วินาที · ค่ากลางจากการอ่านจริง 180 ครั้ง (ไลฟ์ 25 และ 27 ธ.ค.): 0.6 + 0.125 วินาทีต่อตัวอักษรที่ออกเสียง
+  const s = String(it.bkSay || [it.name, it.text].filter(Boolean).join(' ') || ''), body = s.replace(/[\s\u0E31\u0E34-\u0E3A\u0E47-\u0E4E.,"'!?…~\-_]/g, '');
+  const dig = (body.match(/\d/g) || []).length, rep = (body.match(/ๆ/g) || []).length, emo = Math.min(6, (body.match(/\p{Extended_Pictographic}/gu) || []).length);
+  return 0.6 + 0.125 * (body.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').length + dig * 3 + rep * 3 + emo * 4 + 8);   // เลขและไม้ยมกอ่านยาวกว่าที่เขียน · + 8 = พี่… บอกว่า … ค่ะ
+}
+function ovLimit(c){ try { const it = c.item; return it && it.kind === 'comment' && (c.kind === 'ro' || c.kind === 'say') ? Math.max(10, 1.5 * ovNeed(it) + 4) : 0; } catch (e) { return 0; } }
+function ovOver(c, d){   // true = ก้อนเสียงนี้เลยเพดานแล้ว ทิ้ง · เพดาน = 1.5 เท่าของเวลาที่ควรใช้ + 4 วินาที ไม่ต่ำกว่า 10 (ใน 180 ครั้ง เกินครั้งเดียวคือ 13:44)
+  try {
+    if (c.ovCut) return true; if (!ovOn()) return false;
+    if (c.ovLim === undefined) c.ovLim = ovLimit(c);
+    if (!c.ovLim || c.audioSec + d <= c.ovLim) return false;
+    c.ovCut = true; const it = c.item;
+    log('err', `✂️ เสียงอ่านคอมเมนต์ของพี่${it.bk && it.bk.ugly ? '' : it.name || 'ผู้ชม'} ยาวเกินข้อความ (ข้อความนี้ใช้ราว ${ovNeed(it).toFixed(0)} วินาที เจมินายส่งเสียงมาเกิน ${c.ovLim.toFixed(0)} วินาที) — ตัดส่วนเกินทิ้ง ไม่อ่านซ้ำ`);
+    if (!c.done) { c.done = true; if (c.sess) gemCloseSession(c.sess, 'over'); }
+    return true;
+  } catch (e) { return false; }
+}
 function s13Say(plan){ return plan.mode === 'one' ? `${s13Title(plan.S)}${plan.why ? ' (' + plan.why + ')' : ''}${plan.alt ? ' · ' + plan.alt : ''}` : plan.label; }
 function s13Hear(text){   // พี่กำลังพูดเรื่องเซตหรือเปล่า
   if (!s13List().length || mxEcho(text)) return;
@@ -1677,6 +1750,8 @@ function s13Ui(){
     if (n) { n.checked = ST.settings.s13Named !== false; n.onchange = () => { ST.settings.s13Named = n.checked; saveState(); log('sys', n.checked ? '🧴 เปิด ลูกค้าเอ่ยชื่อกลิ่น ก็ขึ้นเป็นเซต — ขึ้นการ์ดของชุดที่มีกลิ่นนั้น รูปกลิ่นที่เอ่ยชื่อขึ้นใบแรก' : '🧴 ปิด ลูกค้าเอ่ยชื่อกลิ่น ก็ขึ้นเป็นเซต — กลับไปขึ้นรูปกลิ่นนั้นใบเดียวแบบรุ่น 3.9.7'); }; } }
   { const n = $('s13Game');   // รุ่น 3.9.9: ค่าใหม่ 1 ตัว · ยังไม่เคยตั้ง = เปิด · ไม่แตะค่าเดิมตัวอื่น
     if (n) { n.checked = ST.settings.s13Game !== false; n.onchange = () => { ST.settings.s13Game = n.checked; saveState(); log('sys', n.checked ? '🎯 เปิด กันเฉลยระหว่างเกมทายชื่อกลิ่น — เซตที่มีกลิ่นคำตอบ ไม่ขึ้นจากคอมเมนต์ลูกค้า' : '🎯 ปิด กันเฉลยระหว่างเกมทายชื่อกลิ่น — กลับไปเหมือนรุ่น 3.9.8'); }; } }
+  { const n = $('s13Seq');   // รุ่น 3.9.10: ค่าใหม่ 1 ตัว · ยังไม่เคยตั้ง = เปิด · ไม่แตะค่าเดิมตัวอื่น
+    if (n) { n.checked = ST.settings.s13Seq !== false; n.onchange = () => { ST.settings.s13Seq = n.checked; saveState(); log('sys', n.checked ? '🧴 เปิด พี่สั่งหลายเซตในประโยคเดียว ขึ้นทีละเซตต่อกัน' : '🧴 ปิด พี่สั่งหลายเซตในประโยคเดียว ขึ้นทีละเซตต่อกัน — กลับไปขึ้นการ์ดเทียบใบเดียวแบบรุ่น 3.9.9'); }; } }
   { const a = $('s13All'), w = $('rdWait');   // รุ่น 3.9.5: ค่าใหม่ 2 ตัว · ยังไม่เคยตั้ง = เปิด · ไม่แตะค่าเดิมตัวอื่น
     if (a) { a.checked = ST.settings.s13All !== false; a.onchange = () => { ST.settings.s13All = a.checked; saveState(); log('sys', a.checked ? '🧴 เปิด แนะนำเป็นเซตเสมอ — บูมเลือกกลิ่นมาแนะนำเมื่อไหร่ ขึ้นเป็นเซต 2 มล.' : '🧴 ปิด แนะนำเป็นเซตเสมอ — กลับไปแนะนำกลิ่นเดี่ยวแบบรุ่น 3.9.4'); }; }
     if (w) { w.checked = ST.settings.rdWait !== false; w.onchange = () => { ST.settings.rdWait = w.checked; saveState(); log('sys', w.checked ? '📖 เปิด รอพี่อ่านอารมณ์กลิ่น — รูปกลิ่นอยู่บนจอ บูมยังไม่อ่านคอมเมนต์จนพี่อ่านจบ พี่เงียบ หรือรูปลง' : '📖 ปิด รอพี่อ่านอารมณ์กลิ่น — คอมเมนต์เข้ามาบูมอ่านทันทีแบบรุ่น 3.9.4'); gemTick(true); }; } }
@@ -1963,7 +2038,9 @@ function bkHostRun(item){   // พี่สั่ง บูมแนะนำก
   const want = item.voice ? item.cmd === 'scent' : (gemWantsRecText(t) || scentNamed(t).length > 0 || scentAskQ(t) || !!s13Host(t));
   if (!want) return false;
   item.bkCmd = true;
-  { const p13 = item.voice || item.kind === 'host' ? s13Host(t) : null; if (p13) { const set = s13Make(item, p13); item.outDone = true; set.hostItem = item; set.srcText = item.heardText || t; try { set.sig = bkHostSig(item); } catch (e) { set.sig = ''; } log('sys', `🧴 พี่สั่งดูเซต — ขึ้นทันที บูมไม่พูด: ${s13Say(p13)}`); picsRun(set); return true; } }   // รุ่น 3.7.0
+  { const p13 = item.voice || item.kind === 'host' ? s13Host(t) : null;
+    if (p13 && p13.mode === 'cmp' && /^ชุด \d/.test(p13.label)) { const nos = String(p13.key).replace(/^เทียบ/, '').split('-').map(Number); if (s13SeqOk(nos, t)) { const ps = nos.map(n => s13Host('ชุด ' + n)); if (ps.every(p => p && p.mode === 'one' && p.S)) return s13SeqGo(ps.map(p => s13Make(item, p)), item); } }   // รุ่น 3.9.10
+    if (p13) { const set = s13Make(item, p13); item.outDone = true; set.hostItem = item; set.srcText = item.heardText || t; try { set.sig = bkHostSig(item); } catch (e) { set.sig = ''; } log('sys', `🧴 พี่สั่งดูเซต — ขึ้นทันที บูมไม่พูด: ${s13Say(p13)}`); picsRun(set); return true; } }   // รุ่น 3.7.0
   try { gemHostHint(item); } catch (e) { log('err', 'อ่านคำสั่งพี่ไม่ได้: ' + e.message); }
   const cu = recHostCust(t);
   const plan = bkPlanFrom(item, new Set([...(cu ? cu.recs : []), ...(item.negNames || [])]), 'host');
@@ -4166,6 +4243,7 @@ function gemPlayBytes(c, bytes, rate){   // รุ่น 3.0: เครื่อ
   const dv = new DataView(bytes.buffer, bytes.byteOffset, n * 2);
   const buf = ctx.createBuffer(1, n, rate), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = dv.getInt16(i * 2, true) / 32768;
+  if (ovOver(c, buf.duration)) return;   // รุ่น 3.9.10: เสียงอ่านคอมเมนต์ยาวเกินข้อความ ตัดส่วนเกินทิ้ง
   if (c.kind !== 'narr') narrVoiceMeter(ch, rate);   // รุ่น 3.4.0: วัดเสียงบูมจริง ไว้ปรับเสียงบรรยายให้ดังเท่ากัน
   if (!c.bufs) c.bufs = [];
   const ck = {buf, off:c.contentLen || 0};
@@ -4782,7 +4860,8 @@ function introPlay(item){   // เล่นเสียงแนะนำตั�
   log('sys', `🎙️ เล่นเสียงแนะนำตัวที่อัดไว้ (ประโยคที่พี่อนุมัติ ครบทุกคำ · ${introSec().toFixed(1)} วินาที)`);
   gemTick(true);
 }
-const HC_NAME_RX = new RegExp('(?<![เแโใไ])(?:น้อง|คุณ)?(?:' + CMD_WAKE_SRC + '|บม)', 'g');   // บม = ไมค์ได้ยินชื่อเพี้ยน (บันทึก 11:01 "บมแนะนำกลิ่น") · ใช้เฉพาะประโยคที่ได้ยินชื่อบูมแล้ว
+const HC_NAME_RX = new RegExp('(?<![เแโใไ])(?:น้อง|คุณ)?(?:' + CMD_WAKE_SRC + '|(?<!ั)บม(?![\\u0E30-\\u0E3A\\u0E47-\\u0E4D]))', 'g');   // รุ่น 3.9.10: บม ต้องไม่ต่อท้ายไม้หันอากาศ และตัว ม ต้องไม่มีสระหรือวรรณยุกต์ตาม (ไม่ใช่ ครับมัน ชอบมาก กลับมา)
+  //   // บม = ไมค์ได้ยินชื่อเพี้ยน (บันทึก 11:01 "บมแนะนำกลิ่น") · ใช้เฉพาะประโยคที่ได้ยินชื่อบูมแล้ว
 const HC_FILL = /^(?:โอเค|เอ่อ|อ่า|อะ|เออ|ok|okay|ค่ะ|คะ|ครับ|คับ|นะ|จ้ะ|จ้า|แล้ว|ก็|งั้น)+/;
 const HC_OPEN_TAIL = '(?:ช่วย|ลอง)?(?:แนะ(?:นำ|น)?|ขอดู|ขอ|ขึ้น|เปิด)(?:รูป|ชุด)?(?:กลิ่น|น้ำหอม)?(?:ที่มี|ที่|มี|แบบ|สาย|โทน|ของ|ใน|สำหรับ|ให้|ไป|โน้ต|โน๊ต)?(?:(?:เซ[็้่]?[ตทด]|ชุด)?(?:น้องจิ๋ว|จิ๋ว)?(?:เซ[็้่]?[ตทด]|ชุด|เบอร์|หมายเลข|เลข)(?:ที่|เบอร์|หมายเลข|เลข)?)?(?:ค่ะ|คะ|ครับ|คับ|นะ|เอ่อ|อ่า)*$';
 const HC_OPEN_RX = new RegExp('(?<![เแโใไ])(?:น้อง|คุณ)?(?:' + CMD_WAKE_SRC + '|บม)' + HC_OPEN_TAIL), HC_OPEN_F = new RegExp('^' + HC_OPEN_TAIL);
@@ -5737,6 +5816,7 @@ setInterval(() => { try { if (buy.list.length) bkBuyRender(); } catch (e) {} }, 
 function picsOn(){ return !!(bk.cur && !bk.cur.finished); }
 function bkCanPick(x){ return x.kind !== 'pics' && !(x.kind === 'gift' && picsOn()) && !(x.nmHold && performance.now() < x.nmHold); }   // ของขวัญรอจบชุดรูป (พี่ตัดสิน 8 ธ.ค.)
 function picsRun(item){
+  if (item.from === 'host' && !item.seq13 && !item.shop && !item.order && !item.ask) s13SeqDrop('พี่สั่งรูปชุดใหม่');   // รุ่น 3.9.10
   if (picsOn()) picsEnd(bk.cur, item.from === 'host' ? (item.ask ? 'พี่สั่งกลิ่นใหม่ แต่ฟังชื่อไม่ออก' : 'พี่สั่งแนะนำกลิ่นใหม่') : 'รูปชุดใหม่', true, true);
   const c = {item, kind:'pics', bkT:[], bkStart:performance.now(), finished:false, interrupted:false, toolAt:0};
   bk.cur = c; if (!item.ask && !item.order && !item.shop) { bk.sets++; for (const n of item.cards) bkRecentMark(n); }
@@ -5748,11 +5828,11 @@ function picsRun(item){
   const next = () => {
     if (c.finished) return;
     if (i > 0 && !item.order && !item.ask && od.wait.length) { c.now = ''; c.rd = null; c.bkT.push(setTimeout(next, cardGo('order') * 1000)); return; }   // รุ่น 3.8.0: รูปครบเวลาแล้ว → รายชื่อคนสั่งแล้ว แล้วค่อยต่อรูปถัดไป
-    if (item.set13 && steps[i] && steps[i].k === 'sum' && gem.queue.some(x => x.kind === 'pics')) i++;   // รุ่น 3.7.0: มีรูปของคนอื่นรออยู่ → ข้ามการ์ดปิดท้าย
+    if (item.set13 && steps[i] && steps[i].k === 'sum' && gem.queue.some(x => x.kind === 'pics' && !(item.seq13 && x.seq13 === item.seq13))) i++;   // รุ่น 3.7.0: มีรูปของคนอื่นรออยู่ → ข้ามการ์ดปิดท้าย
     if (i >= steps.length) { picsEnd(c, 'จบ', false); return; }
     const s = steps[i++]; c.now = s.k === 'pic' ? s.n : ''; rdStep(c, s);   // รุ่น 3.9.5
     if (s.k === 'order') { if (cardGo(item.card || 'order', s.w)) cardHold(c, next, i < steps.length); else next(); return; }   // รุ่น 3.9.0
-    if (s.k === 'shop') { liveEmit('shop', {dur:SHOP_SEC()}); log('sys', `🏠 รูปหน้าร้านและโซนทดลองขึ้นจอ ${SHOP_SEC()} วินาที (บูมเงียบ)`); c.bkT.push(setTimeout(next, SHOP_SEC() * 1000)); return; }
+    if (s.k === 'shop') { liveEmit('shop', {dur:SHOP_SEC()}); log('sys', `🏠 รูปหน้าร้านและโซนทดลองขึ้นจอ ${SHOP_SEC()} วินาที (บูมเงียบ)`); shopMap(); c.bkT.push(setTimeout(next, SHOP_SEC() * 1000)); return; }
     if (s.k === 'pre') { liveEmit('sum', {title:s.x.title, lines:s.x.lines, kind:'why', dur:s.x.sec}); log('sys', `📝 การ์ดเซต ${s.x.sec} วินาที: ${s.x.title} · ${s.x.lines.join(' / ')}`); c.bkT.push(setTimeout(next, s.x.sec * 1000)); return; }   // รุ่น 3.7.0
     if (s.k === 'pic') {
       if (item.from === 'comment' && !item.set13 && item.plan && item.plan.type !== 'ask' && item.plan.type !== 'named') { const cu = gem.cust.get(gemCustKey(item)); if (cu && !cu.recs.includes(s.n)) { cu.recs.push(s.n); while (cu.recs.length > 9) cu.recs.shift(); } }   // รุ่น 3.9.4: นับว่าแนะนำแล้วเมื่อขึ้นจอจริง (เดิมนับตั้งแต่เข้าคิว รูปที่ไม่ทันขึ้นเลยไม่ถูกแนะนำอีก)
@@ -9009,14 +9089,14 @@ async function nvSpeakerTest(){
     if (!v.length) { step('❌ ทดสอบไม่ได้ — ไม่ได้ยินเสียงจากไมค์ตอนบูมพูด ตรวจไมค์แล้วลองใหม่ค่ะ'); return; }   // รุ่น 3.4.2
     const boom = v.length ? v[Math.floor(v.length / 2)] : -90, diff = boom - quiet, words = nv.spk.words;
     const leak = nv.spk.leak, S = ST.settings, gap = S.mixVoiceDb != null && isFinite(S.mixVoiceDb) ? S.mixVoiceDb - boom : null, opens = eg.opens - op0;   // รุ่น 3.7.1
-    const far = gap != null ? gap >= 8 : diff < 12, pass = words <= 12 && leak <= 2 && far;
+    const far = gap != null ? gap >= 8 : diff < 12, clean = words <= 12, pass = leak <= 2 && far;   // รุ่น 3.9.10: ทดสอบจริง 4 ครั้ง (25 และ 27 ธ.ค.) ไมค์ได้ยินบูม 62–191 คำ แต่หลุดไปถึงคำสั่ง 0 คำทุกครั้ง
     const info = `เสียงบูมเข้าไมค์ดังกว่าเสียงห้อง ${diff.toFixed(1)} เดซิเบล${gap != null ? ` เบากว่าเสียงพี่ ${gap.toFixed(0)} เดซิเบล` : ''}`;
     const fix = !far ? 'เสียงลำโพงเข้าไมค์ดังเกือบเท่าเสียงพี่ หรี่ลำโพงแม็กลง 2 ขั้น หรือวางแม็กห่างตัวขึ้น แล้วทดสอบใหม่ค่ะ'
       : ST.settings.echoGate === false ? 'ติ๊กช่อง ปิดหูตอนบูมพูด ใต้ปุ่มนี้ แล้วทดสอบใหม่ค่ะ'
       : diff >= 9 ? 'เสียงลำโพงเข้าไมค์ดังไป หรี่ลำโพงแม็กลง 2 ขั้น หรือวางแม็กห่างตัวขึ้น แล้วทดสอบใหม่ค่ะ'
       : opens > 3 ? 'มีเสียงดังเข้าไมค์ตอนบูมพูด ทดสอบใหม่ตอนห้องเงียบ ถ้ายังไม่ผ่าน หรี่ลำโพงแม็กลง 1 ขั้นค่ะ'
       : 'กดรีเฟรชหน้านี้ กดเริ่มทำงาน แล้วทดสอบอีกครั้ง ถ้ายังไม่ผ่าน ส่งรูปบรรทัดนี้ให้ Claude ดูค่ะ';
-    step(pass ? `✅ ผ่านแล้วค่ะ · ${words ? `จับคำของบูมได้แค่ ${words} คำ` : 'บูมไม่ได้ยินเสียงตัวเองเลย'} · ${info}` : `❌ ยังไม่ผ่าน · จับคำของบูมได้ ${words} คำ หลุดไปถึงคำสั่ง ${leak} คำ · ${info} → ${fix}`);
+    step(pass && !clean ? `✅ ผ่านแล้วค่ะ · ไมค์ยังได้ยินเสียงบูม ${words} คำ แต่เครื่องตัดทิ้งก่อนถึงคำสั่ง${leak ? ` เหลือหลุด ${leak} คำ` : 'ครบทุกคำ'} · ${info} · อยากให้ไมค์ไม่ได้ยินบูมเลย หรี่ลำโพงแม็กลงทีละขั้นแล้วทดสอบใหม่${gap != null ? ' จนบรรทัดนี้ขึ้นว่าเบากว่าเสียงพี่ 20 เดซิเบลขึ้นไป' : ''}` : pass ? `✅ ผ่านแล้วค่ะ · ${words ? `จับคำของบูมได้แค่ ${words} คำ` : 'บูมไม่ได้ยินเสียงตัวเองเลย'} · ${info}` : `❌ ยังไม่ผ่าน · จับคำของบูมได้ ${words} คำ หลุดไปถึงคำสั่ง ${leak} คำ · ${info} → ${fix}`);
   } finally { nv.spk = null; }
 }
 
@@ -10572,6 +10652,8 @@ function mxInit(){
   for (const id of ['sfxVol', 'musicVol', 'gemVol']) if ($(id)) { $(id).max = 4; $(id).min = 0; $(id).step = 0.005; }
   $('duckLevel').min = 0.02; $('duckLevel').max = 1; $('duckLevel').step = 0.01;
   for (const id of ['sfxVol', 'musicVol', 'duckLevel', 'gemVol']) $(id).addEventListener('change', mxUi);
+  { const ids = ['sfxVol', 'musicVol', 'duckLevel', 'gemVol'], u = $('mxUnlock'), lock = on => { for (const id of ids) { const e = $(id); if (e) { e.disabled = on; e.title = on ? 'ล็อกอยู่ กันมือโดน · ปรับด้วยปุ่ม + − ในกล่อง ระดับเสียง หรือติ๊ก ปลดล็อกแถบเลื่อนแบบเก่า ในกล่องนั้น' : ''; } } };   // รุ่น 3.9.10: ค่าระดับเสียงไม่ถูกแตะ แค่กันแถบถูกเลื่อนโดยไม่ตั้งใจ
+    if (u) { lock(true); u.checked = false; u.onchange = () => { lock(!u.checked); log('sys', u.checked ? '🎚️ ปลดล็อกแถบเลื่อนแบบเก่า — เลื่อนได้แล้ว (ล็อกกลับเองเมื่อเปิดหน้าใหม่)' : '🎚️ ล็อกแถบเลื่อนแบบเก่า กันมือโดน — ปรับด้วยปุ่ม + − ได้ตามเดิม'); }; } }
   if (!s.mix371 && !MIX.on) {   // รุ่น 3.7.1: เพลงตอนพี่พูดเบาลงจากเดิม 8 เดซิเบล ไม่ต้องซ้อมเสียงใหม่ (เลขบนแถบเท่าเดิม)
     s.mix371 = 1; const b = mxBase(), lv = mxLv('talk'); b.talk = +Math.max(0.003, Math.min(b.talk * mxG(MX_REL1.talk - MX_REL0), b.quiet * mxG(-MX_GAP))).toFixed(4);
     const n = Math.min(b.talk * mxG((lv - 5) * MX_STEP), s.musicVol * mxG(-MX_GAP)); s.duckOn = true; s.duckLevel = +Math.max(0.02, Math.min(1, n / Math.max(0.004, s.musicVol))).toFixed(4); saveState();
@@ -11650,7 +11732,7 @@ function panDemo(k){
   if (k === 'shop') inShow({type:'shop', dur:12}); else inShow({type:'thx', kind:k, name:nm, uid:'example', avatar:'', text:k === 'praise' ? 'หอมติดทนทั้งวันเลยค่ะ เพื่อนถามทุกคน' : '', dur:12});
   panNow('ตัวอย่าง ขึ้นเฉพาะจอในหน้านี้ คนดูไลฟ์ไม่เห็น', 'var(--gold2)');
 }
-const PAN_SW = [['panV', 'hbVoice', 'สมองใหม่ฟังคำสั่งพี่'], ['panP', 'praiseOn', 'ป้ายคำชมลูกค้า'], ['panS', 'shopOn', 'รูปหน้าร้านเมื่อลูกค้าถาม']];
+const PAN_SW = [['panV', 'hbVoice', 'สมองใหม่ฟังคำสั่งพี่'], ['panP', 'praiseOn', 'ป้ายคำชมลูกค้า'], ['panS', 'shopOn', 'รูปหน้าร้านเมื่อลูกค้าถาม'], ['panM', 'shopMap', 'รูปหน้าร้านขึ้นเมื่อไหร่ แผนที่ร้านขึ้นตามทันที'], ['panO', 'ovGuard', 'ตัดเสียงบูมเมื่ออ่านคอมเมนต์ยาวเกินข้อความ']];   // รุ่น 3.9.10: 2 ช่องหลัง · ยังไม่เคยตั้ง = เปิด
 const WHO_CSS = '.whorow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;border-top:1px solid var(--line);padding:8px 0}.whorow img{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}.whonm{flex:1 1 200px;min-width:0;overflow:hidden}.whonm b{font-size:17px}.whonm .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.whorow input[type=text]{width:150px;font-size:16px}#tmBox{grid-column:1/-1;border:2px solid #5b7fa8;border-radius:14px;padding:8px 14px;background:#101a26}.tmrow{padding:5px 0;border-top:1px solid #24384f}.tmrow:first-child{border-top:0}.tmtx{font-size:20px;font-weight:700;line-height:1.35;word-break:break-word}#whoCard>summary{font-size:19px;font-weight:700;color:var(--gold2);cursor:pointer}';
 function panInit(){
   if (ST.settings.sec394 !== 1) { const S = ST.settings, up = (k, a, b) => { if (S[k] != null && S[k] !== '' && +S[k] === a) S[k] = b; }; up('s13Pic', 15, 20); up('s13Pre', 6, 8); up('s13End', 8, 10); S.sec394 = 1; saveState(); for (const [k, id] of [['pic', 's13Pic'], ['pre', 's13Pre'], ['end', 's13End']]) if ($(id)) $(id).value = s13Sec(k); }   // รุ่น 3.9.4: ค่าเดิมที่จำไว้ 15 → 20 (ค่าที่พี่ตั้งเองเป็นอย่างอื่น ไม่แตะ)
