@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เครื่องเสียงบรูม รุ่น 3.9.7</title>
+<title>เครื่องเสียงบรูม รุ่น 3.9.8</title>
 <meta name="robots" content="noindex,nofollow">
 <style>
 :root{
@@ -324,7 +324,9 @@ dialog textarea{width:100%;height:190px}
             <label class="opt"><input type="checkbox" id="s13Mode"> โหมดเซต: ลูกค้าถามโน้ตหรืออารมณ์แบบไหน บูมตอบเป็นชุด</label>
             <div class="small muted">สั่งด้วยเสียงได้: "บูม เปิดโหมดเซต" · "บูม ปิดโหมดเซต" · "บูม ขอดูชุด 6" · "บูม ชุดต่อไป" · "บูม ขอดูทุกชุด"</div>
             <label class="opt" style="margin-top:8px"><input type="checkbox" id="s13All"> แนะนำเป็นเซตเสมอ: ทุกครั้งที่บูมต้องเลือกกลิ่นมาแนะนำเอง (ลูกค้าขอ หรือพี่สั่ง "บูม แนะนำกลิ่น…") ขึ้นเป็นเซต 2 มล. แทนกลิ่นเดี่ยว</label>
-            <div class="small muted">ใหม่ รุ่น 3.9.5 · เอ่ยชื่อกลิ่นตรงๆ ยังขึ้นรูปกลิ่นนั้นเหมือนเดิม · ไม่ติ๊ก = แนะนำกลิ่นเดี่ยว 3 กลิ่นแบบรุ่น 3.9.4</div>
+            <div class="small muted">ใหม่ รุ่น 3.9.5 · ลูกค้าเอ่ยชื่อกลิ่นตรงๆ ดูช่องถัดไป · ไม่ติ๊ก = แนะนำกลิ่นเดี่ยว 3 กลิ่นแบบรุ่น 3.9.4</div>
+            <label class="opt" style="margin-top:8px"><input type="checkbox" id="s13Named"> ลูกค้าเอ่ยชื่อกลิ่น ก็ขึ้นเป็นเซต: ขึ้นการ์ดของชุดที่มีกลิ่นนั้น รูปกลิ่นที่ลูกค้าเอ่ยชื่อขึ้นใบแรก ตามด้วยกลิ่นอื่นในชุด</label>
+            <div class="small muted">ใหม่ รุ่น 3.9.8 · กลิ่นที่ไม่อยู่ในชุดไหน บูมอ่านคอมเมนต์อย่างเดียว ไม่ขึ้นรูป · พี่สั่งเอง เช่น "บูม ขอดูกลิ่นชูรนาล" ยังขึ้นรูปกลิ่นนั้นใบเดียว · ไม่ติ๊ก = ลูกค้าเอ่ยชื่อกลิ่น ขึ้นรูปกลิ่นนั้นใบเดียวแบบรุ่น 3.9.7</div>
             <label class="opt" style="margin-top:8px"><input type="checkbox" id="rdWait"> รอพี่อ่านอารมณ์กลิ่น: ระหว่างรูปกลิ่นหรือการ์ดเซตอยู่บนจอ บูมยังไม่อ่านคอมเมนต์ลูกค้า จนพี่อ่านจบ พี่เงียบ 4 วินาที หรือรูปลงจอ</label>
             <div class="small muted">ใหม่ รุ่น 3.9.5 · บูมรู้ว่าพี่กำลังอ่านจากคำที่ตรงกับอารมณ์กลิ่นบนรูป · อยากให้อ่านคอมเมนต์เลย พูด "บูม อ่านคอมเมนต์" · ไม่ติ๊ก = คอมเมนต์เข้ามาบูมอ่านทันทีแบบรุ่น 3.9.4</div>
             <div class="row" style="margin-top:8px"><input type="text" id="s13Q" placeholder="ลองพิมพ์คำถามลูกค้า เช่น อยากได้กลิ่นวานิลลา ไปเซตไหนดีคะ" style="flex:1;min-width:220px"><button class="btn small" id="btnS13Q">ดูว่าบูมเลือกชุดไหน</button><button class="btn small" id="btnS13Go">▶ ลองขึ้นจอ</button></div>
@@ -484,7 +486,7 @@ dialog textarea{width:100%;height:190px}
 <script id="narrVidData" type="application/json">{}</script>
 <script>
 'use strict';
-const VERSION = 'รุ่น 3.9.7 · 27 ธ.ค. 2569';
+const VERSION = 'รุ่น 3.9.8 · 27 ธ.ค. 2569';
 /* ==================== รุ่น 3.9.0 ทดลอง (พี่สั่ง 25 ธ.ค. 2569 "ให้ทำไฟล์ทดลองนี้เลย"): สมองใหม่ ====================
    เอไออ่านทั้งประโยค ดูว่าอะไรอยู่บนจอ และเพิ่งคุยเรื่องอะไร แล้วตัดสินว่าจะขึ้นอะไร แทนกฎจับคำ
    โค้ดเหลือ 3 หน้าที่: กรองคำต้องห้ามของติ๊กต็อกก่อนถึงเอไอ · คำสั่งตายตัว (บูมต่อ เกม ระดับเสียง) · ตรวจคำตอบกับข้อมูลกลิ่นจริงก่อนขึ้นจอ
@@ -681,7 +683,9 @@ function hbSane(r, text, voice){   // รุ่น 3.9.1: ตรวจคำต�
 function hbWhat(r){ if (r.act === 'x') return xWhat(r.x); return {none:'ไม่ขึ้นอะไร', scents:'รูป ' + r.scents.join(' · '), pick:'เลือกให้ ' + r.scents.join(' · '), set:'เซต ' + r.sets.join(' กับ '), sets:'รายชื่อเซต' + ({f:'ผู้หญิง', m:'ผู้ชาย', u:'ทุกเพศ'}[r.sex] || 'ทั้งหมด'), where:`${r.scents[0]} อยู่ชุด ${r.sets.join(' กับ ') || '(ไม่มี)'}`, shop:'รูปหน้าร้านกับโซนทดลอง', next:'เอารูปลง', read:'อ่านคอมเมนต์', again:'ขึ้นชุดเดิมอีกรอบ', game_start:'เริ่มเกม', game_hint:'ใบ้ต่อ', game_reveal:'เฉลย', game_end:'จบเกม', ask:'ถามว่า พี่พูดว่าอะไรคะ'}[r.act] || r.act; }
 function hbMake(r, it){   // คำตัดสิน → ของที่ขึ้นจอ (ข้อความบนการ์ดมาจากข้อมูลร้านทั้งหมด)
   const L = s13List(), get = n => L.find(S => S.no === n); let set = null;
-  if (r.act === 'scents') set = bkMakeSet(it, scentAskQ(it.text) ? {type:'ask', cards:r.scents.slice(), q:String(it.text || '')} : {type:'named', cards:r.scents.slice()});   // ถามว่าหวานไหม ใส่ไปทำงานได้ไหม → รูปกลิ่น แล้วการ์ดคำตอบจากข้อมูลร้าน
+  const nm13 = (r.act === 'scents' || (r.act === 'pick' && r.scents.length === 1)) && it.kind === 'comment' && s13NamedOn(it) ? s13NamedHb(it, r.scents) : null;   // รุ่น 3.9.8: ลูกค้าเอ่ยชื่อกลิ่น → เซตของกลิ่นนั้น (พี่สั่งเอง ไม่เข้าทางนี้)
+  if (nm13) { if (!nm13.plan) return null; set = s13Make(it, nm13.plan); }
+  else if (r.act === 'scents') set = bkMakeSet(it, scentAskQ(it.text) ? {type:'ask', cards:r.scents.slice(), q:String(it.text || '')} : {type:'named', cards:r.scents.slice()});   // ถามว่าหวานไหม ใส่ไปทำงานได้ไหม → รูปกลิ่น แล้วการ์ดคำตอบจากข้อมูลร้าน
   else if (r.act === 'pick') {
     const p0 = {type:'style', cards:r.scents.slice(), hint:'', src:String(it.text || ''), g:hbSexWhy(r, it), pools:r.sex === 'u' ? ['u'] : r.sex ? [r.sex, 'u'] : ['u']};
     let sw = null; const big = bkIsBig(it.text), all = r.scents.length > 1 && s13AllOn(it) && !(big && it.kind !== 'comment');   // รุ่น 3.9.5: สมองใหม่เลือกมาหลายกลิ่น = แนะนำ → ขึ้นเป็นเซตแทน · กลิ่นเดียว = พี่เอ่ยชื่อกลิ่นนั้น ขึ้นรูปเดิม
@@ -1381,7 +1385,7 @@ function s13Hit(it){   // null = ไม่ใช่เรื่องเซต �
 }
 function s13Note(it, plan, C){   // จำว่าใครถามเรื่องเซต และได้ชุดไหนไป
   const now = performance.now(); if (plan.S) s13.last = {no:plan.S.no, t:now};
-  if (it.kind !== 'comment') return;
+  if (it.kind !== 'comment' || plan.via === 'เอ่ยชื่อกลิ่น') return;   // รุ่น 3.9.8: เซตที่ขึ้นเพราะลูกค้าเอ่ยชื่อกลิ่น ไม่นับว่าคนนี้ถามเรื่องเซต
   const key = gemCustKey(it), b = s13.by.get(key) || {shown:[]}, g = s13Sex(it).g;
   Object.assign(b, {t:now, g:g || b.g || ''}); if (plan.C) b.C = plan.C; if (plan.S && !b.shown.includes(plan.S.no)) b.shown.push(plan.S.no);
   s13.by.set(key, b); while (s13.by.size > 200) s13.by.delete(s13.by.keys().next().value);
@@ -1542,6 +1546,53 @@ function rdFree(){
   if (sec >= 1) log('sys', `📖 คอมเมนต์รอพี่อ่าน${W.card ? 'อารมณ์กลิ่น ' + W.card : 'การ์ดบนจอ'} ${sec.toFixed(1)} วินาที${W.read ? ' (บูมได้ยินว่าพี่กำลังอ่าน)' : ''} — อ่านต่อ ${n} อัน เพราะ${why}`);
   gemStatus();
 }
+/* ---------- รุ่น 3.9.8 (พี่สั่ง 27 ธ.ค. 2569 10:05): ลูกค้าเอ่ยชื่อกลิ่น → ขึ้นเป็นเซตของกลิ่นนั้น ----------
+   เดิม (รุ่น 3.9.5) เปลี่ยนเป็นเซตเฉพาะตอนบูมต้องเลือกกลิ่นเอง · ลูกค้าเอ่ยชื่อกลิ่น (ถาม ชม บอกว่าใช้ หรือถามว่าหวานไหม) ยังขึ้นรูปกลิ่นนั้นใบเดียว
+   ตอนนี้: คอมเมนต์ลูกค้าที่กฎเดิมจะขึ้นรูปกลิ่นที่เขาเอ่ยชื่อ (แผนชนิด named กับ ask) → การ์ดของชุดที่มีกลิ่นนั้น รูปกลิ่นที่เอ่ยชื่อขึ้นใบแรก ตามด้วยกลิ่นอื่นในชุด
+     (หน้าตาเดียวกับตอนลูกค้าถามว่า แพรอยู่ชุดไหน ซึ่งใช้มาตั้งแต่รุ่น 3.7.0)
+   · กลิ่นที่ไม่อยู่ในชุดไหน (ตอนนี้มีกลิ่นเดียว ไอ แอม สยาม) → บูมอ่านอย่างเดียว ไม่ขึ้นรูป พี่ตอบเอง
+   · กลิ่นที่อยู่ 2 ชุด (ตอนนี้มี บลู กับ นิว เบบี้ พาวเดอร์) → ขึ้น 1 ชุด คือชุดเลขมากกว่าเสมอ (ชุดแนวเฉพาะ ไม่ใช่ชุดรวม 4 แนว · เกณฑ์เดียวกับตอนคะแนนเท่ากันใน s13Plan) แล้วบอกอีกชุดบนการ์ดปิดท้าย
+     ไม่ดูคำอื่นในคอมเมนต์ เพื่อให้กลิ่นเดิมขึ้นชุดเดิมทุกครั้ง พี่คาดเดาได้
+   · เอ่ยหลายกลิ่น: อยู่ชุดเดียวกัน = ชุดนั้น · อยู่คนละชุด = การ์ดเทียบใบเดียวบอกว่ากลิ่นไหนอยู่ชุดไหน ไม่ขึ้นรูป (ขึ้นรูปครบทุกชุดจะนานเกือบ 3 นาที)
+   · เกมทายชื่อกลิ่นเล่นอยู่ และชุดนั้นมีกลิ่นที่เป็นคำตอบ → ไม่ขึ้น (กฎเดิมไม่ให้รูปกลิ่นคำตอบขึ้นจอจากคอมเมนต์ที่เอ่ยชื่อกลิ่น)
+   · เซตที่ขึ้นเพราะเอ่ยชื่อกลิ่น ไม่จดว่าลูกค้าคนนี้กำลังคุยเรื่องเซต (s13Note ไม่ลง s13.by) → คอมเมนต์ถัดไปของคนเดิม บูมตัดสินเหมือนรุ่น 3.9.7 ทุกอย่าง
+     (ถ้าจดไว้ คำพูดต่อของคนเดิมที่ไม่ได้ขออะไร จะถูกตีความว่าขอเซต แล้วขึ้นชุดอื่นให้ ซึ่งรุ่น 3.9.7 ไม่ทำ · เจอตอนเล่นคอมเมนต์จริงคืน 25 ธ.ค. ตามลำดับ)
+   ไม่แตะ: จะขึ้นหรือไม่ขึ้นยังตัดสินด้วยกฎเดิมทุกข้อ · คำสั่งของพี่ (บูม ขอดูกลิ่น…) ยังขึ้นรูปกลิ่นนั้นใบเดียว · เสียงทุกอย่าง
+   ปิดได้ที่ช่อง ลูกค้าเอ่ยชื่อกลิ่น ก็ขึ้นเป็นเซต (ค่าใหม่ settings.s13Named ไม่แตะค่าเดิมตัวไหน) · ปุ่มทดสอบกลิ่นเดี่ยวในหน้า (uid ขึ้นต้น rt-) กับชุดคอมเมนต์คืน 22 ธ.ค. ยังตรวจกฎเดิมแบบเดิม */
+const S13_NAMED_T = new Set(['named', 'ask']);
+function s13NamedOn(it){ return ST.settings.s13Named !== false && !ST.settings.s13Off && !s13AllOn.off && !(it && /^rt-/.test(String(it.uid || ''))) && s13List().length > 0; }
+function s13Named(it, cards){   // กลิ่นที่ลูกค้าเอ่ยชื่อ → {plan, hit, out, game} · plan null = ไม่มีชุดไหนมีกลิ่นพวกนี้ (hit ว่าง) หรือชุดนั้นมีคำตอบของเกม (game)
+  const L = s13List(), has = c => L.some(S => S.cards.includes(c)), A = [...new Set(cards || [])], hit = A.filter(has).slice(0, 3), out = A.filter(c => !has(c));
+  if (!hit.length) return {plan:null, hit, out, game:false};
+  const of = c => L.filter(S => S.cards.includes(c)).sort((a, b) => b.no - a.no);   // ชุดที่มีกลิ่นนี้ เลขมากมาก่อน
+  const com = L.filter(S => hit.every(c => S.cards.includes(c))).sort((a, b) => b.no - a.no), use = []; let plan;
+  if (com.length) {   // ทุกกลิ่นที่เอ่ยชื่ออยู่ชุดเดียวกัน
+    const S = com[0]; use.push(S);
+    plan = s13One(S, {head:`${hit.join(' · ')} อยู่ในชุด ${S.no}`, why:S.name, order:[...hit, ...S.cards.filter(c => !hit.includes(c))], alt:com.length > 1 ? `${hit.join(' · ')} มีใน${com.slice(1).map(x => 'ชุด ' + x.no).join(' ')} ด้วย` : ''});
+  } else {   // อยู่คนละชุด → การ์ดเทียบ
+    const pick = hit.filter(c => of(c).length === 1).map(c => of(c)[0]);   // กลิ่นที่อยู่ชุดเดียวก่อน แล้วกลิ่นที่อยู่หลายชุดใช้ชุดที่เลือกไปแล้วถ้ามี
+    for (const c of hit) if (!pick.some(S => S.cards.includes(c))) pick.push(of(c)[0]);
+    for (const c of hit) { const S = pick.find(x => x.cards.includes(c)); if (!use.includes(S)) use.push(S); }   // เรียงตามลำดับที่ลูกค้าเอ่ยชื่อ
+    const title = hit.map(c => `${c} ชุด ${use.find(S => S.cards.includes(c)).no}`).join(' · ');
+    plan = s13Cmp(use, title, null); plan.label = title;
+  }
+  const no = game.on && game.ans ? game.ans.card : '';
+  if (no && use.some(S => S.cards.includes(no))) return {plan:null, hit, out, game:true};
+  return {plan, hit, out, game:false};
+}
+function s13NamedCmt(it, b, wn){   // คอมเมนต์: กฎเดิมจะขึ้นรูปกลิ่นที่ลูกค้าเอ่ยชื่อ → ขึ้นเป็นเซตของกลิ่นนั้นแทน · ทำไม่ได้ = ขึ้นรูปกลิ่นนั้นแบบเดิม
+  const p = b.plan; if (!p || !S13_NAMED_T.has(p.type) || !s13NamedOn(it)) return;
+  try {
+    const r = s13Named(it, p.cards), nm = (p.cards || []).join(' · ');
+    if (r.plan) { r.plan.via = 'เอ่ยชื่อกลิ่น'; b.plan = r.plan; b.nm13 = 'set'; log('sys', `🧴 พี่${wn} เอ่ยชื่อกลิ่น ${nm} → ขึ้นเป็นเซตของกลิ่นนั้นแทนรูปกลิ่นเดี่ยว: ${s13Say(r.plan)}${r.out.length ? ` · ${r.out.join(' · ')} ไม่อยู่ในเซตไหน` : ''}`); }
+    else if (r.game) { b.plan = null; b.nm13 = 'game'; log('sys', `🎯 คอมเมนต์ของพี่${wn} เอ่ยชื่อกลิ่น ${nm} แต่ชุดของกลิ่นนั้นมีกลิ่นที่เป็นคำตอบของเกม — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (กันเฉลย)`); }
+    else { b.plan = null; b.nm13 = 'none'; log('sys', `📖 คอมเมนต์ของพี่${wn} เอ่ยชื่อกลิ่น ${nm} ซึ่งไม่อยู่ในเซต 2 มล. ชุดไหน — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (พี่ตอบเอง)`); }
+  } catch (e) { log('err', 'เปลี่ยนกลิ่นที่ลูกค้าเอ่ยชื่อเป็นเซตไม่ได้ ขึ้นรูปกลิ่นนั้นแบบเดิมแทน: ' + e.message); }
+}
+function s13NamedHb(it, cards){   // สมองใหม่ตัดสินคอมเมนต์ว่าเอ่ยชื่อกลิ่น → {plan} = ขึ้นเซตนี้ · {plan:null} = ไม่ขึ้นรูป · null = ทำแบบเดิม
+  const b = {plan:{type:'named', cards:(cards || []).slice()}}; s13NamedCmt(it, b, it.name || 'ผู้ชม');
+  return !b.plan ? {plan:null} : b.plan.type === 'set13' ? {plan:b.plan} : null;
+}
 function s13Say(plan){ return plan.mode === 'one' ? `${s13Title(plan.S)}${plan.why ? ' (' + plan.why + ')' : ''}${plan.alt ? ' · ' + plan.alt : ''}` : plan.label; }
 function s13Hear(text){   // พี่กำลังพูดเรื่องเซตหรือเปล่า
   if (!s13List().length || mxEcho(text)) return;
@@ -1563,11 +1614,12 @@ function s13Voice(t){   // บูม เปิดโหมดเซต · บู
 function s13Chip(){ const c = $('s13Chip'), m = $('s13Mode'); if (c) c.style.display = ST.settings.s13Mode ? '' : 'none'; if (m) m.checked = !!ST.settings.s13Mode; }
 function s13Try(text){
   let h = s13Hit({kind:'comment', name:'ทดลอง', uid:'s13try' + Math.random(), text}), sw = '';
-  if (!h && s13AllOn()) {   // รุ่น 3.9.5: ไม่ได้พิมพ์คำว่าเซต → ลองทางเดียวกับคอมเมนต์จริง (ไม่ลงบันทึก ไม่จำ) ว่าบูมจะขึ้นเซตไหน
+  let no13 = '';
+  if (!h && (s13AllOn() || s13NamedOn())) {   // รุ่น 3.9.5: ไม่ได้พิมพ์คำว่าเซต → ลองทางเดียวกับคอมเมนต์จริง (ไม่ลงบันทึก ไม่จำ) ว่าบูมจะขึ้นเซตไหน
     const l0 = log, nf = BK_FLAGS.length, it = {kind:'comment', name:'ทดลอง', uid:'s13try' + Math.random(), text:sttFix(text)};
-    try { log = () => {}; const b = bkPrep(it); if (b && b.plan && b.plan.type === 'set13') { h = {plan:b.plan, via:'แนะนำเป็นเซต'}; sw = 'ลูกค้าไม่ได้พิมพ์คำว่าเซต แต่ขอให้แนะนำ → บูมขึ้นเป็นเซต\n'; } } catch (e) {} finally { log = l0; BK_FLAGS.length = nf; bkMem.delete(gemCustKey(it)); }
+    try { log = () => {}; const b = bkPrep(it); if (b && b.plan && b.plan.type === 'set13') { const nm = b.nm13 === 'set'; h = {plan:b.plan, via:nm ? 'เอ่ยชื่อกลิ่น' : 'แนะนำเป็นเซต'}; sw = nm ? 'ลูกค้าเอ่ยชื่อกลิ่น → บูมขึ้นเป็นเซตของกลิ่นนั้น\n' + (b.plan.mode === 'one' ? 'หัวการ์ด: ' + b.plan.head + '\n' : '') : 'ลูกค้าไม่ได้พิมพ์คำว่าเซต แต่ขอให้แนะนำ → บูมขึ้นเป็นเซต\n'; } else if (b && b.nm13 === 'none') no13 = 'ลูกค้าเอ่ยชื่อกลิ่นที่ไม่อยู่ในเซตไหน → บูมอ่านคอมเมนต์อย่างเดียว ไม่ขึ้นรูป พี่ตอบเอง'; else if (b && b.nm13 === 'game') no13 = 'ลูกค้าเอ่ยชื่อกลิ่น แต่ชุดของกลิ่นนั้นมีคำตอบของเกมที่เล่นอยู่ → บูมอ่านคอมเมนต์อย่างเดียว ไม่ขึ้นรูป'; } catch (e) {} finally { log = l0; BK_FLAGS.length = nf; bkMem.delete(gemCustKey(it)); }
   }
-  return {h, msg:sw + (!h ? 'ไม่ใช่คำถามเรื่องเซต และไม่ได้ขอให้แนะนำ บูมทำแบบเดิม' : h.none ? `บูมอ่านคอมเมนต์อย่างเดียว พี่ตอบเอง (${h.why})` : (h.plan.mode === 'one' ? `${s13Title(h.plan.S)}\nเหตุผลบนการ์ด: ${h.plan.why}\nลำดับรูป: ${h.plan.order.join(' · ')}${h.plan.alt ? '\nการ์ดปิดท้าย: ' + h.plan.alt : ''}` : `ขึ้นการ์ด: ${h.plan.label}`))};
+  return {h, msg:sw + (!h ? no13 || 'ไม่ใช่คำถามเรื่องเซต และไม่ได้ขอให้แนะนำ บูมทำแบบเดิม' : h.none ? `บูมอ่านคอมเมนต์อย่างเดียว พี่ตอบเอง (${h.why})` : (h.plan.mode === 'one' ? `${s13Title(h.plan.S)}\nเหตุผลบนการ์ด: ${h.plan.why}\nลำดับรูป: ${h.plan.order.join(' · ')}${h.plan.alt ? '\nการ์ดปิดท้าย: ' + h.plan.alt : ''}` : `ขึ้นการ์ด: ${h.plan.label}`))};
 }
 function s13Ui(){
   const ta = $('s13Txt'), info = $('s13Info'); if (!ta) return;
@@ -1576,6 +1628,8 @@ function s13Ui(){
   $('btnS13').onclick = () => { const v = ta.value.trim(), L = s13Parse(v); show(L); if (!L.length || L.some(S => S.bad.length || !S.cards.length)) { info.textContent += '\n❌ ยังไม่บันทึก บูมใช้รายชื่อเดิมต่อ'; return; } ST.settings.s13Txt = v === S13_DEF ? '' : v; saveState(); info.textContent += '\n✅ บันทึกแล้ว'; log('sys', `🧴 บันทึกเซต 2 มล. ใช้ได้ ${s13List().length} ชุด`); };
   $('btnS13Def').onclick = () => { ta.value = S13_DEF; $('btnS13').onclick(); };
   $('s13Mode').onchange = e => s13SetMode(e.target.checked, 'กดที่หน้าหลังบ้าน'); $('s13Chip').onclick = () => s13SetMode(false, 'กดที่ป้ายด้านบน');
+  { const n = $('s13Named');   // รุ่น 3.9.8: ค่าใหม่ 1 ตัว · ยังไม่เคยตั้ง = เปิด · ไม่แตะค่าเดิมตัวอื่น
+    if (n) { n.checked = ST.settings.s13Named !== false; n.onchange = () => { ST.settings.s13Named = n.checked; saveState(); log('sys', n.checked ? '🧴 เปิด ลูกค้าเอ่ยชื่อกลิ่น ก็ขึ้นเป็นเซต — ขึ้นการ์ดของชุดที่มีกลิ่นนั้น รูปกลิ่นที่เอ่ยชื่อขึ้นใบแรก' : '🧴 ปิด ลูกค้าเอ่ยชื่อกลิ่น ก็ขึ้นเป็นเซต — กลับไปขึ้นรูปกลิ่นนั้นใบเดียวแบบรุ่น 3.9.7'); }; } }
   { const a = $('s13All'), w = $('rdWait');   // รุ่น 3.9.5: ค่าใหม่ 2 ตัว · ยังไม่เคยตั้ง = เปิด · ไม่แตะค่าเดิมตัวอื่น
     if (a) { a.checked = ST.settings.s13All !== false; a.onchange = () => { ST.settings.s13All = a.checked; saveState(); log('sys', a.checked ? '🧴 เปิด แนะนำเป็นเซตเสมอ — บูมเลือกกลิ่นมาแนะนำเมื่อไหร่ ขึ้นเป็นเซต 2 มล.' : '🧴 ปิด แนะนำเป็นเซตเสมอ — กลับไปแนะนำกลิ่นเดี่ยวแบบรุ่น 3.9.4'); }; }
     if (w) { w.checked = ST.settings.rdWait !== false; w.onchange = () => { ST.settings.rdWait = w.checked; saveState(); log('sys', w.checked ? '📖 เปิด รอพี่อ่านอารมณ์กลิ่น — รูปกลิ่นอยู่บนจอ บูมยังไม่อ่านคอมเมนต์จนพี่อ่านจบ พี่เงียบ หรือรูปลง' : '📖 ปิด รอพี่อ่านอารมณ์กลิ่น — คอมเมนต์เข้ามาบูมอ่านทันทีแบบรุ่น 3.9.4'); gemTick(true); }; } }
@@ -1660,7 +1714,7 @@ function bkPrep(it){   // คอมเมนต์: คัดก่อนอ่�
   if (!b.crew && shopAsk(it.text)) { b.shop = true; log('sys', `🏠 คอมเมนต์ของพี่${b.ugly ? 'คนนี้' : it.name || 'ผู้ชม'} ถามหาหน้าร้าน — อ่านจบแล้วขึ้นรูปหน้าร้านกับโซนทดลอง`); return b; }   // รุ่น 3.9.0
   if (b.crew) return b;
   b.brand = bkHasBrand(it.text);
-  if (b.brand) { const o = bkBrandOwn(it.text); if (o.length) { b.plan = {type:'named', cards:o}; log('sys', `🏷️ คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} มีชื่อแบรนด์อื่น — บูมพูดแทนว่า "กลิ่นที่พี่ถามมา" · ขึ้นรูป ${o.join(' · ')} ของร้านที่เขาถาม`); return b; } log('sys', `🏷️ คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} มีชื่อแบรนด์อื่น — บูมพูดแทนว่า "กลิ่นที่พี่ถามมา" ไม่ขึ้นรูป (ข้อ 4 พี่ตอบเอง)`); return b; }
+  if (b.brand) { const o = bkBrandOwn(it.text); if (o.length) { b.plan = {type:'named', cards:o}; log('sys', `🏷️ คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} มีชื่อแบรนด์อื่น — บูมพูดแทนว่า "กลิ่นที่พี่ถามมา" · ขึ้นรูป ${o.join(' · ')} ของร้านที่เขาถาม`); s13NamedCmt(it, b, b.ugly ? '' : it.name || 'ผู้ชม'); return b; } log('sys', `🏷️ คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} มีชื่อแบรนด์อื่น — บูมพูดแทนว่า "กลิ่นที่พี่ถามมา" ไม่ขึ้นรูป (ข้อ 4 พี่ตอบเอง)`); return b; }
   return bkPlanStep(it, b);
 }
 function bkPlanStep(it, b){   // วิธีเดิม: เลือกรูปจากกฎจับคำ (ใช้เมื่อปิดสมองใหม่ หรือสมองใหม่ไม่ตอบ)
@@ -1674,7 +1728,7 @@ function bkPlanOf(it, b, own){   // วางแผนรูปของคอ�
   { const q = s13Hit(it); if (q) { if (q.plan) {
     if (it.text !== own && q.plan.mode === 'one' && performance.now() - (s13.seen.get(q.plan.S.no) || -1e9) < 90000) { log('sys', `🧴 พี่${wn} ถามต่อเรื่องเดิม ชุด ${q.plan.S.no} เพิ่งขึ้นจอให้แล้ว — บูมอ่านอย่างเดียว ไม่ขึ้นซ้ำ`); return b; }
     b.plan = q.plan; log('sys', `🧴 ถามเรื่องเซต (${q.via}) → ${s13Say(q.plan)}`); } else log('sys', `🧴 คอมเมนต์เรื่องเซต บูมอ่านอย่างเดียว พี่ตอบเอง (${q.why})`); return b; } }   // รุ่น 3.7.0
-  { const pr = bkPraise(it, own); if (pr.length) { b.plan = {type:'named', cards:pr, praise:true}; log('sys', `💛 พี่${wn} ชมหรือบอกว่าใช้ ${pr.join(' · ')} — ขึ้นรูปกลิ่นที่เขาพูดถึง ไม่ขึ้นกลิ่นอื่น`); return b; } }   // รุ่น 3.8.0 (ข้อ 2.3 2.6)
+  { const pr = bkPraise(it, own); if (pr.length) { b.plan = {type:'named', cards:pr, praise:true}; log('sys', `💛 พี่${wn} ชมหรือบอกว่าใช้ ${pr.join(' · ')} — ขึ้นรูปกลิ่นที่เขาพูดถึง ไม่ขึ้นกลิ่นอื่น`); s13NamedCmt(it, b, wn); return b; } }   // รุ่น 3.8.0 (ข้อ 2.3 2.6)
   if (bkHostQ(own)) { log('sys', `📖 คอมเมนต์ของพี่${wn} เป็นคำถามถึงคนไลฟ์ — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (พี่ตอบเอง)`); return b; }
   const pt = bkCmtPlanText(it), keep = it.text;   // รุ่น 3.5.3 (บันทึกไลฟ์คืน 9 ธ.ค.)
   if (pt.skip) { log('sys', `📖 คอมเมนต์ของพี่${b.ugly ? '' : it.name || 'ผู้ชม'} ${pt.skip} — บูมอ่านอย่างเดียว ไม่ขึ้นรูป (พี่ตอบเอง)`); return b; }
@@ -1694,6 +1748,7 @@ function bkPlanOf(it, b, own){   // วางแผนรูปของคอ�
   } catch (e) { log('err', 'วางแผนรูปโน้ตกลิ่นไม่ได้: ' + e.message); }
   finally { it.text = keep; }
   s13SwapCmt(it, b, wn);   // รุ่น 3.9.5: บูมเลือกกลิ่นเดี่ยวไว้ → ขึ้นเป็นเซตแทน
+  s13NamedCmt(it, b, wn);   // รุ่น 3.9.8: ลูกค้าเอ่ยชื่อกลิ่น → ขึ้นเป็นเซตของกลิ่นนั้น
   return b;
 }
 function bkSlug(n){ const ci = nvCardInfo(n); return ci && ci.slug ? ci.slug : ''; }
