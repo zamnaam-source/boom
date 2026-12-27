@@ -86,6 +86,22 @@ body.talk #fig{animation:talkbob .9s ease-in-out infinite}
 #gift .say.xs{font-size:27px;-webkit-line-clamp:6}
 #gift.praise .say{display:-webkit-box}
 #gift.praise .thx,#gift.praise .items,#gift.order .items{display:none}
+/* รุ่น 3.5 (พี่สั่ง 27 ธ.ค. 2569 23:01 "ปรับป้ายขอบคุณลูกค้าให้ใหญ่ใหญ่หน่อย"): ป้ายขอบคุณ (ขอบคุณที่สั่งซื้อค่ะ · ขอบคุณมากค่ะ · ขอบคุณสำหรับของขวัญค่ะ) ขยายเต็มกรอบเดียวกับรูปกลิ่น 40–1030 × 22–579
+   รูปโปรไฟล์ 210 → 300 · ชื่อ 56/44/36 → 86/66/54 ได้ถึง 3 บรรทัด · บรรทัดขอบคุณ 34 → 60 · พื้นป้ายทึบขึ้น .88 → .94 ให้อ่านง่ายเมื่อทับทั้งกรอบ · ป้ายคำชม (.praise) และการ์ดผู้ได้รับรางวัล ขนาดเดิมทุกจุด · ไม่ได้แตะสคริปต์ */
+#gift:not(.praise){left:40px;top:22px;width:990px}
+#gift:not(.praise) .card{box-sizing:border-box;height:557px;justify-content:center;gap:40px;padding:26px 44px;border-radius:44px;border-width:4px;background:rgba(45,26,15,.94)}
+#gift:not(.praise) .ava,#gift:not(.praise) .ava0{box-sizing:border-box;width:300px;height:300px;border-width:8px}
+#gift:not(.praise) .ava0{font-size:136px}
+#gift:not(.praise) .who{font-size:86px;-webkit-line-clamp:3;text-wrap:balance}
+#gift:not(.praise) .who.s{font-size:66px}
+#gift:not(.praise) .who.xs{font-size:54px}
+#gift:not(.praise) .uid{font-size:38px;margin-top:4px;max-width:none}
+#gift:not(.praise) .thx{font-size:60px;line-height:1.3;margin-top:8px}
+#gift:not(.praise):not(.order) .who{-webkit-line-clamp:2}
+#gift:not(.praise):not(.order) .thx{font-size:46px}
+#gift:not(.praise) .items{gap:18px;margin-top:14px}
+#gift:not(.praise) .items span{font-size:42px;gap:8px;border-radius:20px;padding:6px 16px}
+#gift:not(.praise) .items img{width:62px;height:62px}
 #bshop{position:absolute;left:40px;top:22px;width:990px;height:557px;display:flex;gap:14px;opacity:0;transform:scale(.96);transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.2,.4,1);z-index:7;pointer-events:none}
 #bshop.show{opacity:1;transform:none}
 #bshop .ph{position:relative;flex:1;min-width:0;box-sizing:border-box;border-radius:22px;overflow:hidden;background:#140c06;border:3px solid #d4ad57;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -228,7 +244,7 @@ body.bkhint #wheel{opacity:.25}
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 3.4 · 26 ธ.ค. 2569';   // รุ่น 3.4 (พี่สั่ง 26 ธ.ค.): เลขชุดบนรูปกลิ่น · ป้ายขอบคุณที่พี่สั่งด้วยเสียง ·   // รุ่น 3.3 (พี่สั่ง 25 ธ.ค.): ป้ายคนสั่งแล้วและคำชมลูกค้า หน้าตาเดียวกับการ์ดคนส่งของขวัญ · รูปหน้าร้านและโซนทดลอง ·   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
+const VERSION = 'จอบูม รุ่น 3.5 · 27 ธ.ค. 2569';   // รุ่น 3.5 (พี่สั่ง 27 ธ.ค. 23:01): ป้ายขอบคุณใหญ่เต็มกรอบรูปกลิ่น ป้ายคำชมขนาดเดิม ·   // รุ่น 3.4 (พี่สั่ง 26 ธ.ค.): เลขชุดบนรูปกลิ่น · ป้ายขอบคุณที่พี่สั่งด้วยเสียง ·   // รุ่น 3.3 (พี่สั่ง 25 ธ.ค.): ป้ายคนสั่งแล้วและคำชมลูกค้า หน้าตาเดียวกับการ์ดคนส่งของขวัญ · รูปหน้าร้านและโซนทดลอง ·   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
