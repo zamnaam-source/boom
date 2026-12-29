@@ -117,6 +117,22 @@ body.talk #fig{animation:talkbob .9s ease-in-out infinite}
 #gift.cmt .say.l{font-size:84px;-webkit-line-clamp:2}
 #gift.cmt .say.s{font-size:54px;-webkit-line-clamp:4}
 #gift.cmt .say.xs{font-size:46px;-webkit-line-clamp:5}
+/* รุ่น 3.8 (พี่สั่ง 29 ธ.ค. 2569 23:02 "ตัวในวงกลม ที่เป็นรูปของลูกค้าอยากให้ใหญ่ขึ้นหน่อย"): รูปลูกค้าในวงกลม · ป้ายขอบคุณ 300 → 410 · ป้ายคำชม 210 → 410 (ป้ายคำชมเต็มกรอบเท่าป้ายขอบคุณ จะได้มีที่ให้รูป) · ป้ายคอมเมนต์ 136 → 240
+   ที่ของตัวหนังสือแคบลง จึงย่อตัวหนังสือเองใน giftFit ให้พอดี คำไม่ขาดกลางคำ */
+#gift.praise:not(.cmt){left:40px;top:22px;width:990px}
+#gift:not(.cmt) .card{box-sizing:border-box;height:557px;justify-content:center;gap:34px;padding:26px 34px;border-radius:44px;border-width:4px;background:rgba(45,26,15,.94)}
+#gift:not(.cmt) .card .ava,#gift:not(.cmt) .card .ava0{box-sizing:border-box;width:410px;height:410px;border-width:8px}
+#gift:not(.cmt) .card .ava0{font-size:186px}
+#gift .card .who{padding-top:.2em;margin-top:-.2em}   /* วรรณยุกต์ซ้อนสระบรรทัดแรก (เช่น ปลื้ม) ไม่ขาดหัว */
+#gift .card .say{padding-top:.12em}
+#gift.praise:not(.cmt) .who{font-size:66px}
+#gift.praise:not(.cmt) .uid{font-size:36px;max-width:none}
+#gift.praise:not(.cmt) .who{text-wrap:balance}
+#gift.praise:not(.cmt) .say{margin-top:10px;line-height:1.3;text-wrap:balance}
+#gift.cmt .card .ava,#gift.cmt .card .ava0{width:240px;height:240px;border-width:7px}
+#gift.cmt .card .ava0{font-size:110px}
+#gift.cmt .uid{font-size:36px}
+#gift.cmt .say{margin-top:12px;line-height:1.28}
 #bshop{position:absolute;left:40px;top:22px;width:990px;height:557px;display:flex;gap:14px;opacity:0;transform:scale(.96);transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.2,.4,1);z-index:7;pointer-events:none}
 #bshop.show{opacity:1;transform:none}
 #bshop .ph{position:relative;flex:1;min-width:0;box-sizing:border-box;border-radius:22px;overflow:hidden;background:#140c06;border:3px solid #d4ad57;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -224,32 +240,35 @@ body.debug #lk,body.nokey #lk{display:block}
 #bpic.wide .ai{display:none}   /* รูปแบบใหม่ 16:9 มีป้าย ภาพ ai ในรูปแล้ว ไม่ใส่ซ้ำ · รูปเก่ายังใส่ป้ายให้ */
 #bsum{position:absolute;left:8px;top:0;width:1064px;height:580px;box-sizing:border-box;padding:24px 36px;border-radius:30px;background:rgba(18,18,18,.84);border:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;opacity:0;transform:translateY(18px);transition:opacity .4s ease,transform .5s cubic-bezier(.2,1.2,.4,1);z-index:8;pointer-events:none}
 #bsum.show{opacity:1;transform:none}
-#bset{position:absolute;left:40px;top:22px;width:990px;height:557px;box-sizing:border-box;padding:18px 26px 22px;border-radius:30px;display:flex;flex-direction:column;overflow:hidden;opacity:0;transform:scale(.97);transition:opacity .4s ease,transform .45s ease;z-index:5;pointer-events:none;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);--k:1}
+/* รุ่น 3.8 (พี่สั่ง 29 ธ.ค. 2569 23:02 "ขนาดตัวอักษรที่ใหญ่ขึ้นมองเห็นชัดขึ้น"): กรอบป้ายเซต 990×557 → 1064×580 (เท่าการ์ดตัวอักษรสรุป) · ช่องสีเข้มขึ้นให้ตัวขาวชัด
+   พี่สั่ง 23:25 "ตัวบาง แต่ตัวใหญ่เท่าตัวอย่าง ... น่าจะช่วยให้สะอาดตาขึ้น": ชื่อกลิ่นกับชื่อเซตเป็นตัวบาง (Prompt 400) · เทียบในภาพจำลองมือถือแล้ว 300 เริ่มจมไปกับพื้น 400 สะอาดและยังชัด
+   ขนาดตัวหนังสือคิดใน setsDraw ให้ใหญ่ที่สุดที่ทุกช่องยังไม่ล้น: --f ชื่อกลิ่น · --n เลขเซตกับชื่อเซต · --cols จำนวนคอลัมน์ */
+@font-face{font-family:BrumePromptR;font-weight:400;src:url(data:font/woff2;base64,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) format('woff2');unicode-range:U+0020,U+00A0,U+0E01-0E5B,U+200C-200D,U+25CC}
+#bset{position:absolute;left:8px;top:0;width:1064px;height:580px;box-sizing:border-box;padding:6px 12px 12px;border-radius:30px;display:flex;flex-direction:column;overflow:hidden;opacity:0;transform:scale(.97);transition:opacity .4s ease,transform .45s ease;z-index:4;pointer-events:none;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.3);--f:40px;--n:36px;--cols:2;--t:0px;--c:#176dbe}
 #bset.show{opacity:1;transform:none}
-#bset.f{background:linear-gradient(160deg,#ff9a3d,#e7700d)}
-#bset.m{background:linear-gradient(160deg,#8f959d,#585d65)}
-#bset.u{background:linear-gradient(160deg,#5ab8f3,#2783d4)}
-#bset .hd{flex:none;display:flex;align-items:baseline;justify-content:center;gap:18px;margin-bottom:12px}
-#bset .hd b{font-weight:600;font-size:58px;line-height:1.15;text-shadow:0 3px 0 rgba(0,0,0,.28)}
-#bset .hd span{font-weight:500;font-size:30px}
-#bset .gr{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:10px 12px}
-#bset .gr.c1{grid-template-columns:minmax(0,1fr)}
-#bset .st{box-sizing:border-box;min-width:0;min-height:0;overflow:hidden;background:rgba(0,0,0,.2);border-radius:20px;padding:4px 18px 6px;display:flex;flex-direction:column;justify-content:center}
-#bset .st .n{display:flex;align-items:center;gap:12px;font-weight:600;font-size:calc(var(--k)*36px);line-height:1.25;white-space:nowrap}
-#bset .st .n i{flex:none;font-style:normal;background:#fff;border-radius:999px;padding:0 14px 2px;font-size:calc(var(--k)*30px)}
-#bset.f .st .n i{color:#c25400}
-#bset.m .st .n i{color:#3b4047}
-#bset.u .st .n i{color:#1263ad}
-#bset .st .s{font-weight:500;font-size:calc(var(--k)*32px);line-height:1.3;white-space:nowrap}
-#bset .gr.c1 .st .n{font-size:calc(var(--k)*46px)}
-#bset .gr.c1 .st .n i{font-size:calc(var(--k)*38px)}
-#bset .gr.c1 .st .s{font-size:calc(var(--k)*42px)}
-#bset .gr.c4 .st .n{font-size:calc(var(--k)*40px)}
-#bset .gr.c4 .st .n i{font-size:calc(var(--k)*33px)}
-#bset .gr.c4 .st .s{font-size:calc(var(--k)*36px);line-height:1.22}
-#bset .ai{position:absolute;right:22px;top:22px;background:rgba(0,0,0,.34);font-weight:500;font-size:20px;line-height:1;padding:7px 12px 9px;border-radius:12px;transition:background .3s ease}
-body.talk #bset .ai{background:rgba(0,0,0,.72);animation:talkglow 1.1s ease-in-out infinite}
-body.bsets #wheel,body.bsets #brume{opacity:0}
+#bset.f{background:linear-gradient(160deg,#ff9a2e,#f37200);--c:#bd4b00}
+#bset.m{background:linear-gradient(160deg,#a3aab3,#767d86);--c:#4a515b}
+#bset.u{background:linear-gradient(160deg,#5fc1ff,#2c97ec);--c:#176dbe}
+#bset .hd{flex:none;height:64px;display:flex;align-items:center;justify-content:center}
+#bset .hd b{font-weight:500;font-size:52px;line-height:1.2;white-space:nowrap;text-shadow:0 2px 1px var(--c),0 0 12px var(--c)}
+#bset .gr{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px}
+#bset .st{box-sizing:border-box;min-width:0;min-height:0;overflow:hidden;background:var(--c);border-radius:18px;padding:calc(5px + var(--t)) 14px 0;display:flex;flex-direction:column}
+#bset .n{display:flex;align-items:center;gap:.28em;color:#ffeeb8;font-family:BrumePromptR,BrumePrompt,sans-serif;font-weight:400;font-size:var(--n);line-height:1.2;white-space:nowrap;word-spacing:-.1em}
+#bset .n i{flex:none;font-family:BrumePrompt,sans-serif;font-weight:500;font-style:normal;background:#fff;color:var(--c);border-radius:999px;padding:0 .4em;font-size:.92em;line-height:1.22}
+#bset .s{font-family:BrumePromptR,BrumePrompt,sans-serif;font-weight:400;font-size:var(--f);line-height:1.22;white-space:pre;word-spacing:-.1em}
+#bset .s i{display:inline-block;width:.62em;height:.21em;vertical-align:.2em;background:radial-gradient(circle closest-side,#ffdf80 90%,rgba(255,223,128,0)) center/.21em .21em no-repeat}   /* จุดคั่นชื่อกลิ่น ใหญ่กว่าเครื่องหมาย · ให้เห็นว่าจบชื่อไหน */
+#bset .ai{position:absolute;right:20px;top:15px;background:rgba(0,0,0,.45);font-weight:500;font-size:24px;line-height:1;padding:7px 14px 10px;border-radius:13px;transition:background .3s ease}
+body.talk #bset .ai{background:rgba(0,0,0,.78);animation:talkglow 1.1s ease-in-out infinite}
+#bsetM{position:absolute;left:0;top:0;visibility:hidden;white-space:pre;font-family:BrumePromptR,BrumePrompt,sans-serif;font-weight:400;font-size:100px;line-height:1;word-spacing:-.1em}
+#bsetM.b{font-family:BrumePrompt,sans-serif;font-weight:500}
+/* รุ่น 3.8 (พี่สั่ง 29 ธ.ค. 2569 23:02 "ไม่ให้ยืนประจำให้มีเฉพาะตอนที่ต้องการเล่นเกมเท่านั้น"): จอบูมกับวงล้อซ่อนไว้เสมอ · body.boomup = ตอนเล่นเกม หรือพี่สั่ง บูม ขึ้นวงล้อ */
+#wheel{transition:opacity .45s ease,visibility 0s}
+#brume{transition:transform .65s cubic-bezier(.3,1,.4,1),clip-path .65s ease,opacity .45s ease,visibility 0s}
+body:not(.boomup) #wheel,body:not(.boomup) #brume{opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+/* รุ่น 3.8: แถบบอกระดับเสียง (3.5 วินาทีหลังพี่สั่งเพิ่มลดเสียง) เดิมอยู่ครึ่งซ้ายข้างจอบูม · ตอนนี้ไม่มีจอบูมแล้ว จึงเป็นกล่องกลางจอทับป้ายเซต ป้ายไม่ต้องหลบ · ตัวหนังสือและเลขเหมือนเดิม */
+#bhint.vol{left:160px;top:130px;width:760px;height:320px;background:#160e06;padding:22px 30px}
+#bhint.vol .t{padding-left:0;min-height:0;justify-content:center}
+#bhint.vol .s{margin-top:0;min-height:34px}
 #bsum .t{color:#ffd54a;font-weight:600;font-size:62px;line-height:1.2;text-align:center;margin-bottom:26px;text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 3px 0 #000,0 -3px 0 #000,3px 0 0 #000,-3px 0 0 #000}
 #bsum .ls{display:flex;flex-direction:column;gap:44px;align-items:center;width:100%}
 #bsum .l{color:#fff;font-weight:600;font-size:54px;line-height:1.25;text-align:center;white-space:nowrap;text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 3px 0 #000,0 -3px 0 #000,3px 0 0 #000,-3px 0 0 #000}
@@ -281,12 +300,12 @@ body.bkhint #wheel{opacity:.25}
   <div id="bpic"><img id="bpImg" alt=""><div class="fb"><b id="bpFr"></b><i id="bpTh"></i></div><div class="ct" id="bpCt"></div><div id="bpSet"></div><div class="ai">ภาพ ai</div></div>
   <div id="bshop"><div class="ph"><img id="shA" alt=""><span>หน้าร้าน ณา เพอร์ฟูม</span></div><div class="ph"><img id="shB" alt=""><span><i>โซนทดลอง</i>คุณภาพหลักหมื่น</span></div></div>
   <div id="bsum"><div class="t" id="bsT"></div><div class="ls" id="bsL"></div></div>
-  <div id="bset"><div class="hd"><b id="bsetT"></b><span id="bsetN"></span></div><div class="gr" id="bsetG"></div><div class="ai">brume ผู้ช่วย ai</div></div>
+  <div id="bset"><div class="hd"><b id="bsetT"></b></div><div class="gr" id="bsetG"></div><div class="ai">brume ผู้ช่วย ai</div></div>
   <div id="cd"><div class="disc"></div><svg viewBox="0 0 142 142" aria-hidden="true"><circle class="trk" cx="71" cy="71" r="60"/><circle class="arc" id="cdArc" cx="71" cy="71" r="60"/></svg><div class="num" id="cdNum">20</div></div>
 </div>
 <script>
 'use strict';
-const VERSION = 'จอบูม รุ่น 3.7 · 29 ธ.ค. 2569';   // รุ่น 3.7 (พี่สั่ง 29 ธ.ค. 10:34): ป้ายเซตสามสี สลับกันตอนจอว่าง แทนจอบูมกับวงล้อ จอบูมกับวงล้อขึ้นเมื่อพี่พูดถึง · รุ่น 3.6 (พี่สั่ง 28 ธ.ค. 00:31): ป้ายคอมเมนต์ลูกค้า เต็มกรอบรูปกลิ่น ·   // รุ่น 3.5 (พี่สั่ง 27 ธ.ค. 23:01): ป้ายขอบคุณใหญ่เต็มกรอบรูปกลิ่น ป้ายคำชมขนาดเดิม ·   // รุ่น 3.4 (พี่สั่ง 26 ธ.ค.): เลขชุดบนรูปกลิ่น · ป้ายขอบคุณที่พี่สั่งด้วยเสียง ·   // รุ่น 3.3 (พี่สั่ง 25 ธ.ค.): ป้ายคนสั่งแล้วและคำชมลูกค้า หน้าตาเดียวกับการ์ดคนส่งของขวัญ · รูปหน้าร้านและโซนทดลอง ·   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
+const VERSION = 'จอบูม รุ่น 3.8 · 29 ธ.ค. 2569';   // รุ่น 3.8 (พี่สั่ง 29 ธ.ค. 23:02): ป้ายเซตตัวใหญ่ขึ้น ใบละ 30 วินาที · จอบูมกับวงล้อขึ้นเฉพาะตอนเล่นเกม · รูปลูกค้าในวงกลมใหญ่ขึ้น · รุ่น 3.7 (พี่สั่ง 29 ธ.ค. 10:34): ป้ายเซตสามสี สลับกันตอนจอว่าง แทนจอบูมกับวงล้อ จอบูมกับวงล้อขึ้นเมื่อพี่พูดถึง · รุ่น 3.6 (พี่สั่ง 28 ธ.ค. 00:31): ป้ายคอมเมนต์ลูกค้า เต็มกรอบรูปกลิ่น ·   // รุ่น 3.5 (พี่สั่ง 27 ธ.ค. 23:01): ป้ายขอบคุณใหญ่เต็มกรอบรูปกลิ่น ป้ายคำชมขนาดเดิม ·   // รุ่น 3.4 (พี่สั่ง 26 ธ.ค.): เลขชุดบนรูปกลิ่น · ป้ายขอบคุณที่พี่สั่งด้วยเสียง ·   // รุ่น 3.3 (พี่สั่ง 25 ธ.ค.): ป้ายคนสั่งแล้วและคำชมลูกค้า หน้าตาเดียวกับการ์ดคนส่งของขวัญ · รูปหน้าร้านและโซนทดลอง ·   // รุ่น 3.1: จอรูปเหมือน 3.0 + ย้ายไปจอวิดีโอเมื่อเปิดรุ่นวิดีโอ ·   // รุ่น 3.0: ไม่มีคลิป · รูปโน้ตกลิ่น ตัวอักษรสรุป คำใบ้เกม (ที่อยู่เดิม)   // รุ่น 2.0: นับถอยหลังเกมทายกลิ่น 20 วินาทีกลางวงล้อ
 function scrVerNum(s){ const m = /รุ่น\s*(\d+)\.(\d+)/.exec(String(s || '')); return m ? +m[1] * 1000 + +m[2] : 0; }
 const LINK = '1' === '1';   // ประกอบเป็นหน้าเว็บสำหรับแหล่งลิงก์ = '1' · หน้าต่างจอบูมของหลังบ้าน = '0'
 if (LINK) document.documentElement.classList.add('link');
@@ -619,6 +638,28 @@ function hideScentCard(){
   clipKill(); setWide(false);
 }
 /* ---------- การ์ดคนส่งของขวัญ (ผู้ให้รางวัล) ---------- */
+/* รุ่น 3.8: ย่อตัวหนังสือบนป้ายลูกค้าให้พอดีที่ว่างข้างรูป (รูปใหญ่ขึ้น) · ไม่มีคำขาดกลางคำ ยกเว้นคำเดียวที่ยาวเกินจริงๆ */
+function giftFit(){
+  const box = document.getElementById('gift'), who = document.getElementById('gWho'), uid = document.getElementById('gUid'), thx = document.getElementById('gThx'), say = document.getElementById('gSay');
+  const cmt = box.classList.contains('cmt'), praise = box.classList.contains('praise'), H = 497, col = who.parentElement;   // 497 = สูงในป้าย 557 หักขอบและระยะขอบ
+  for (const e of [who, uid, thx, say]) e.style.cssText = '';
+  const fit = (e, max, min, ok) => {
+    e.style.wordBreak = 'normal'; e.style.overflowWrap = 'normal';
+    for (let s = max; s >= min; s -= 2) { e.style.fontSize = s + 'px'; if (e.scrollWidth <= e.clientWidth + 1 && ok()) return true; }
+    e.style.wordBreak = 'break-word'; e.style.overflowWrap = 'anywhere'; return false;   // คำเดียวยาวมาก → ขนาดเล็กสุด ตัดคำได้
+  };
+  const maxLines = +getComputedStyle(who).webkitLineClamp || 2, inLines = () => {   // นับบรรทัดจริงของชื่อ (ปลดตัวตัดบรรทัดชั่วคราว)
+    who.style.display = 'block'; who.style.webkitLineClamp = 'none'; const cs = getComputedStyle(who), n = Math.round((who.offsetHeight - parseFloat(cs.paddingTop)) / parseFloat(cs.lineHeight)); who.style.display = ''; who.style.webkitLineClamp = '';
+    return n <= maxLines && (praise || col.offsetHeight <= H);
+  };
+  if (fit(who, cmt ? 72 : praise ? 66 : 86, 32, inLines)) { who.style.paddingBottom = '.2em'; who.style.marginBottom = '-.2em'; }   // สระล่างบรรทัดสุดท้าย (ปู ฏุ) ไม่ขาดท้าย
+  for (let u = praise ? 36 : 38; u >= 26; u -= 2) { uid.style.fontSize = u + 'px'; if (uid.scrollWidth <= uid.clientWidth + 1) break; }
+  if (praise) say.textContent = say.textContent.replace(/(?<=[ก-๙])(?=(?:นะ|น้า)?(?:ค่ะ|คะ|ค่า|ครับ|คับ|จ้า|จ้ะ)(?![ก-๙]))/g, '\u2060');   // คำลงท้ายไม่หลุดไปขึ้นบรรทัดใหม่คำเดียว
+  if (!praise) { thx.style.whiteSpace = 'nowrap'; fit(thx, box.classList.contains('order') ? 60 : 46, 34, () => true); return; }
+  const room = cmt ? H - 240 - 12 : H - who.offsetHeight - uid.offsetHeight - 12;
+  say.style.display = 'block'; say.style.webkitLineClamp = 'none';
+  if (!fit(say, cmt ? 84 : 72, 30, () => say.offsetHeight <= room)) { say.style.display = ''; say.style.webkitLineClamp = String(Math.max(1, Math.floor(room / (30 * (cmt ? 1.28 : 1.3))))); }
+}
 let giftTimer = 0, giftWait = null;
 function showGift(g){
   if (document.getElementById('win').classList.contains('show')) { giftWait = g; return; }   // การ์ดผู้ได้รับรางวัลขึ้นอยู่ → รอให้หายก่อน
@@ -635,7 +676,7 @@ function showGift(g){
     if (it.img) { const im = document.createElement('img'); im.src = it.img; im.alt = ''; s.appendChild(im); }
     s.appendChild(document.createTextNode(`×${it.count || 1}`)); items.appendChild(s);
   }
-  box.classList.add('show');
+  giftFit(); box.classList.add('show');
   clearTimeout(giftTimer); giftTimer = setTimeout(() => box.classList.remove('show'), kind ? (+g.dur || 30) * 1000 : 30000);   // จอ 1.8 (เจ้าของสั่ง 7 ธ.ค. 12:56): การ์ดคนส่งของขวัญค้าง 30 วินาที มีของขวัญใหม่ขึ้นแทนทันที
 }
 /* ---------- การ์ดผู้ได้รับรางวัล (คนแรกที่ตอบเกมทายชื่อกลิ่นถูก) ---------- */
@@ -701,12 +742,17 @@ const vIdle = document.getElementById('vIdle'), vTalk = document.getElementById(
 function clipUrl(b64){ if (!b64 || b64.startsWith('__')) return ''; if (b64.startsWith('url:')) return b64.slice(4); const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u8], {type:'video/mp4'})); }
 let clipsOn = false;
 { const a = clipUrl(CLIP_IDLE), b = clipUrl(CLIP_TALK);
-  if (a && b) { vIdle.src = a; vTalk.src = b; clipsOn = true; document.body.classList.add('clips'); vIdle.play().catch(() => {});
+  if (a && b) { vIdle.src = a; vTalk.src = b; clipsOn = true; document.body.classList.add('clips');   // รุ่น 3.8: คลิปบูมเล่นเฉพาะตอนบูมอยู่บนจอ (boomVid) เครื่องไม่ต้องทำงานเปล่าทั้งไลฟ์
     const bad = () => { if (!clipsOn) return; clipsOn = false; document.body.classList.remove('clips'); };   // คลิปเล่นไม่ได้ → ใช้รูปนิ่ง
     vIdle.addEventListener('error', bad); vTalk.addEventListener('error', bad); } }
+function boomVid(){   // รุ่น 3.8: จอบูมขึ้น → คลิปเล่น · จอบูมลง → คลิปหยุด
+  if (!clipsOn) return;
+  if (!document.body.classList.contains('boomup')) { vIdle.pause(); vTalk.pause(); return; }
+  vIdle.play().catch(() => {}); if (document.body.classList.contains('talk')) vTalk.play().catch(() => {});
+}
 function setTalk(on){
   document.body.classList.toggle('talk', on);
-  if (!clipsOn) return;
+  if (!clipsOn || !document.body.classList.contains('boomup')) return;
   if (on) { try { vTalk.currentTime = 0; } catch (e) {} vTalk.play().catch(() => {}); }
   else setTimeout(() => { if (!document.body.classList.contains('talk')) vTalk.pause(); }, 300);
 }
@@ -760,8 +806,9 @@ function bkPicOff(){
   document.getElementById('bpic').classList.remove('show'); document.getElementById('bsum').classList.remove('show'); document.getElementById('bshop').classList.remove('show');
   document.body.classList.remove('bkpic', 'bksum');
 }
+let hintGame = false;   // รุ่น 3.8: กรอบคำใบ้ใช้ร่วมกับแถบบอกระดับเสียง · จริง = เป็นเรื่องเกม (คำใบ้ เฉลย)
 function bkHint(m){
-  const box = document.getElementById('bhint');
+  const box = document.getElementById('bhint'); hintGame = /เกม/.test(m.title || 'เกมทายชื่อกลิ่น'); box.classList.toggle('vol', !hintGame);
   document.getElementById('bhT').textContent = m.title || 'เกมทายชื่อกลิ่น';
   document.getElementById('bhX').textContent = m.text || '';
   document.getElementById('bhS').textContent = m.sub || '';
@@ -827,45 +874,86 @@ function onMsg(m){
     }
   }
 }
-/* ---------- รุ่น 3.7 (พี่สั่ง 29 ธ.ค. 2569 10:34): ป้ายเซตสามสี สลับกันตอนจอว่าง แทนจอบูมกับวงล้อ · จอบูมกับวงล้อขึ้นเมื่อพี่พูดถึง (ข่าว boom) ---------- */
-const SETS_IDS = ['bpic', 'bsum', 'bshop', 'gift', 'win', 'spic', 'scard', 'cd', 'bhint'];
-let setsD = [], setsSec = 12, setsI = -1, setsAt = 0, setsFree = 0, setsSwap = 0, setsGot = 0, boomUntil = 0;
-function setsBusy(){ return SETS_IDS.some(id => { const e = document.getElementById(id); return !!e && e.classList.contains('show'); }); }
+/* ---------- รุ่น 3.7 (พี่สั่ง 29 ธ.ค. 2569 10:34): ป้ายเซตสามสี สลับกันตอนจอว่าง แทนจอบูมกับวงล้อ ----------
+   รุ่น 3.8 (พี่สั่ง 29 ธ.ค. 2569 23:02): ใบละ 30 วินาที · ตัวหนังสือใหญ่ขึ้น · จอบูมกับวงล้อไม่ยืนประจำแล้ว ขึ้นเฉพาะตอนเล่นเกม (คำใบ้ นับถอยหลัง เฉลย ผู้ได้รับรางวัล) หรือพี่สั่ง "บูม ขึ้นวงล้อ" (ข่าว boom)
+   · มีรูปหรือป้ายอื่นคั่น ป้ายเซตหลบ แล้วใบเดิมกลับมานับต่อจนครบ 30 วินาที (กลับมาทีไรค้างอย่างน้อย 15 วินาที) ครบแล้วใบถัดไป · แถบบอกระดับเสียงขึ้นทับป้ายได้ ป้ายไม่หลบ
+   · หลังบ้านยังไม่ต่อ หรือเงียบไป ป้ายเซตยังสลับต่อ (ใช้ข้อมูลล่าสุดที่จำไว้ ไม่เคยได้เลยใช้ SETS_DEF) · พี่เอาติ๊ก ป้ายเซตสามสีตอนจอว่าง ออก = จอบูมกับวงล้อยืนประจำแบบรุ่น 3.6 */
+const SETS_IDS = ['bpic', 'bsum', 'bshop', 'gift', 'spic', 'scard'];
+const SETS_DEF = [{"g":"f","title":"เซตผู้หญิง","sets":[{"no":1,"name":"กลิ่นที่ใช่ของเธอ","cards":["ซาวูเฮิซ","เดอ เฟลอ","ลืออา ดีริส","อุมเบอ"]},{"no":4,"name":"สาวใสน่ากอด","cards":["เฮฟเวนบอน เกิร์ล","เชรี","โรเซ โดบ","ชวัว เอ็กซิสเต้"]},{"no":5,"name":"สาวสดใสขี้เล่น","cards":["แพร","มาลีเซอซ","อองโวล์","เบ อาโฮส"]},{"no":6,"name":"สาวผู้ดีดูแพง","cards":["ออเรลิส","ฟลอไรอานเน","เฟลอ มูเวอ","เดมัวแซนเล"]},{"no":7,"name":"สาวดาวเด่นทุกงาน","cards":["แมฮ์แวย์","ฟือ คริสตาล","แช เอเลกอง","นัว โรเซ่"]},{"no":8,"name":"สาวเสน่ห์ร้าย","cards":["ซองซัวลิเต","อองวู้ตมอง","ทรูบล็อง","ซิลยาซ โพฟอง"]}]},{"g":"m","title":"เซตผู้ชาย","sets":[{"no":2,"name":"กลิ่นที่ใช่ของนาย","cards":["บลู","ทรีออมฟ์","ออมป์ เฟรซ","มีต"]},{"no":12,"name":"หนุ่มเท่สปอร์ต","cards":["บุท","เอ็กเทรม","อันดมเต","ดีเซีย"]},{"no":13,"name":"สุภาพบุรุษภูมิฐาน","cards":["บลู","ออเลียม","อัลลีเกรส","อูด ของ ณา"]}]},{"g":"u","title":"เซตยูนิเซ็กส์","sets":[{"no":3,"name":"กลิ่นที่ใช่ทุกเพศ","cards":["แมร์","อาม เดอ ซัว","นิว เบบี้ พาวเดอร์","อาม ออมเบอรย์"]},{"no":9,"name":"ดอกไม้หรูทุกเพศ","cards":["อีบิสคุส","ลักชัวรี่ โรส","อีริส นูอาจ","ลีส บลอง"]},{"no":10,"name":"สะอาดพักใจทุกเพศ","cards":["อู่หลง","ชูรนาล","นิว เบบี้ พาวเดอร์","ซองตาล โนบ"]},{"no":11,"name":"หวานฟินทุกเพศ","cards":["วนิลา วีไอพี","ช็อกโก้บอม","แซฟรอง ซูเคร","เคลับ พรีเว่"]}]}];   // รายการเซตของหลังบ้านวันที่ทำรุ่นนี้ · ใช้เฉพาะก่อนได้ข้อมูลจากหลังบ้านครั้งแรก
+const SETS_KEY = 'brume-scr-sets';
+let setsD = SETS_DEF, setsOff = false, setsSec = 30, setsI = -1, setsAt = 0, setsShown = 0, setsNeed = 30000, setsFree = 0, setsSwap = 0, setsGot = 0, boomUntil = 0;
+try { const m = JSON.parse(localStorage.getItem(SETS_KEY) || 'null'); if (m) { setsOff = m.on === false; const a = setsClean(m); if (a.length) setsD = a; } } catch (e) {}
+function shows(id){ const e = document.getElementById(id); return !!e && e.classList.contains('show'); }
+function setsClean(m){ return (Array.isArray(m.signs) ? m.signs : []).filter(s => s && Array.isArray(s.sets) && s.sets.length); }
+function setsBusy(){ return SETS_IDS.some(shows); }
+function gameUp(){ return (hintGame && shows('bhint')) || shows('cd') || shows('win'); }
 function setsIn(m){
-  setsGot = Date.now(); setsSec = Math.max(4, +m.sec || 12);
-  const a = m.on === false ? [] : (Array.isArray(m.signs) ? m.signs : []).filter(s => s && Array.isArray(s.sets) && s.sets.length);
-  const same = JSON.stringify(a) === JSON.stringify(setsD); setsD = a;
-  if (!same && setsD.length && setsI >= 0 && document.getElementById('bset').classList.contains('show')) setsDraw(setsD[setsI = setsI % setsD.length]);   // ข้อมูลเซตเปลี่ยน → วาดใบที่ขึ้นอยู่ใหม่
+  setsGot = Date.now(); setsSec = +m.sec === 12 ? 30 : Math.max(4, +m.sec || 30);   // หลังบ้านรุ่น 3.9.13 ที่ยังเปิดค้างส่ง 12 มา → ใช้ 30 ตามที่พี่สั่ง
+  const off = m.on === false, a = off ? setsD : setsClean(m), same = off === setsOff && JSON.stringify(a) === JSON.stringify(setsD);
+  setsOff = off; if (same) return; setsD = a;
+  try { localStorage.setItem(SETS_KEY, JSON.stringify({on:!off, signs:a})); } catch (e) {}
+  if (setsD.length && setsI >= 0) { setsI %= setsD.length; if (shows('bset')) setsDraw(setsD[setsI]); }   // ข้อมูลเซตเปลี่ยน → วาดใบที่ขึ้นอยู่ใหม่
+}
+const setsWm = new Map();
+function setsW(t, b){   // ความกว้างของคำ เป็นเท่าของขนาดตัวหนังสือ (วัดจริงครั้งเดียวต่อคำ) · b = ตัวหนังสือในป้ายเลขเซต (หนากว่า)
+  const k = (b ? 'b|' : '|') + t; if (setsWm.has(k)) return setsWm.get(k);
+  let m = document.getElementById('bsetM'); if (!m) { m = document.createElement('span'); m.id = 'bsetM'; document.getElementById('bset').appendChild(m); }
+  m.className = b ? 'b' : ''; m.textContent = t; const w = m.offsetWidth / 100; m.textContent = ''; setsWm.set(k, w); return w;
+}
+function setsLines(w, room){   // แบ่งชื่อกลิ่นลงบรรทัด (ห้ามสลับลำดับ): บรรทัดน้อยที่สุดก่อน แล้วเลือกแบบที่บรรทัดยาวพอกัน · ใส่ไม่ได้ = null · room เป็นเท่าของขนาดตัวหนังสือ
+  if (!w.length) return []; let best = null; const sep = 0.62;
+  for (let b = 0; b < 1 << (w.length - 1); b++) {
+    const L = [[0]]; for (let i = 1; i < w.length; i++) if (b >> (i - 1) & 1) L.push([i]); else L[L.length - 1].push(i);
+    if (best && L.length > best.L.length) continue;
+    const mx = Math.max(...L.map(a => a.reduce((s, i) => s + w[i], sep * (a.length - 1))));
+    if (mx <= room && (!best || L.length < best.L.length || mx < best.mx)) best = {L, mx};
+  }
+  return best && best.L;
 }
 function setsDraw(S){
-  const box = document.getElementById('bset'), g = document.getElementById('bsetG'), L = S.sets || [], two = L.length > 3;
+  const box = document.getElementById('bset'), g = document.getElementById('bsetG'), gw = g.clientWidth, gh = g.clientHeight, GAP = 8, PX = 28, PY = 6, LN = 1.2, LF = 1.22;
+  const C = (S.sets || []).map(s => ({no:'เซต ' + s.no, name:String(s.name || ''), cards:(s.cards || []).map(String)})).map(c => Object.assign(c, {w:c.cards.map(x => setsW(x)), nw:0.92 * (setsW(c.no, true) + 0.8) + 0.28 + setsW(c.name) + 0.06}));
   box.classList.remove('f', 'm', 'u'); box.classList.add(S.g === 'f' || S.g === 'm' ? S.g : 'u');
   document.getElementById('bsetT').textContent = S.title || '';
-  document.getElementById('bsetN').textContent = L.length + ' เซต';
-  g.textContent = ''; g.className = 'gr' + (!two ? ' c1' : L.length === 4 ? ' c4' : '');   // ไม่เกิน 3 เซต = แถวละเซต · 4 เซต = 2×2 กลิ่นละบรรทัด · มากกว่านั้น = 2 คอลัมน์ บรรทัดละ 2 กลิ่น
-  for (const s of L) {
-    const d = document.createElement('div'), h = document.createElement('div'), i = document.createElement('i'), b = document.createElement('span'), C = (s.cards || []).map(String);
-    d.className = 'st'; h.className = 'n'; i.textContent = 'เซต ' + s.no; b.textContent = s.name || ''; h.append(i, b); d.appendChild(h);
-    for (const part of (!two || C.length <= 2 ? [C] : L.length === 4 ? C.map(x => [x]) : [C.slice(0, Math.ceil(C.length / 2)), C.slice(Math.ceil(C.length / 2))])) { const c = document.createElement('div'); c.className = 's'; c.textContent = part.join(' · '); d.appendChild(c); }
-    g.appendChild(d);
+  let B = null;
+  for (let cols = 1; cols <= Math.min(3, C.length); cols++) {   // ลองทุกผัง เลือกผังที่ชื่อกลิ่นตัวใหญ่ที่สุด (เท่ากัน เลือกที่ชื่อเซตใหญ่กว่า)
+    const rows = Math.ceil(C.length / cols), room = (gw - GAP * (cols - 1)) / cols - PX, high = (gh - GAP * (rows - 1)) / rows - PY, nTop = Math.floor(Math.min(64, room / Math.max(...C.map(c => c.nw))));
+    for (let f = 84; f >= 18; f--) {
+      const L = C.map(c => setsLines(c.w, (room - 2) / f)); if (L.some(x => !x)) continue;
+      const k = Math.max(...L.map(x => x.length)), n0 = Math.min(36, f, nTop), left = high - k * f * LF; if (n0 * LN > left) continue;
+      const n = Math.max(n0, Math.min(nTop, Math.floor(left / LN), Math.max(36, Math.round(f * 0.86)))); if (!B || f > B.f || (f === B.f && n > B.n)) B = {cols, f, n, L, t:Math.max(0, Math.floor((high - n * LN - k * f * LF) / 2))}; break;
+    }
   }
-  const fits = () => [...g.children].every(d => d.scrollHeight <= d.clientHeight + 1 && [...d.children].every(c => c.scrollWidth <= d.clientWidth - 34));
-  for (let k = 1; k >= 0.5; k -= 0.04) { box.style.setProperty('--k', k.toFixed(2)); if (fits()) break; }
+  if (!B) B = {cols:2, f:18, n:18, t:0, L:C.map(c => c.cards.map((x, i) => [i]))};
+  box.style.setProperty('--cols', B.cols); box.style.setProperty('--f', B.f + 'px'); box.style.setProperty('--n', B.n + 'px'); box.style.setProperty('--t', B.t + 'px'); g.textContent = '';
+  C.forEach((c, j) => {
+    const d = document.createElement('div'), h = document.createElement('div'), i = document.createElement('i'), b = document.createElement('span');
+    d.className = 'st'; h.className = 'n'; i.textContent = c.no; b.textContent = c.name; h.append(i, b); d.appendChild(h);
+    for (const a of B.L[j]) { const e = document.createElement('div'); e.className = 's'; a.forEach((x, y) => { if (y) e.appendChild(document.createElement('i')); e.appendChild(document.createTextNode(c.cards[x])); }); d.appendChild(e); }
+    g.appendChild(d);
+  });
+  return B;
 }
 function setsTick(){
-  const now = Date.now(), box = document.getElementById('bset'), on = box.classList.contains('show');
-  if (!setsD.length || now - setsGot > 200000 || now < boomUntil || setsBusy()) {   // หลังบ้านเงียบเกิน 200 วินาที · พี่พูดถึงจอบูมหรือวงล้อ · มีรูปหรือป้ายอื่นบนจอ → ป้ายเซตลง
-    setsFree = 0; setsSwap = 0;
-    if (on || document.body.classList.contains('bsets')) { box.classList.remove('show'); document.body.classList.remove('bsets'); }
-    return;
+  const now = Date.now(), box = document.getElementById('bset'), on = box.classList.contains('show'), B = document.body.classList, up = setsOff || now < boomUntil || gameUp(), full = setsSec * 1000;
+  if (B.contains('boomup') !== up) { B.toggle('boomup', up); boomVid(); }
+  if (up || !setsD.length || setsBusy()) {   // เล่นเกม · พี่สั่งขึ้นวงล้อ · มีรูปหรือป้ายอื่นบนจอ → ป้ายเซตลง จำไว้ว่าใบนี้ขึ้นไปแล้วกี่วินาที
+    if (on) { box.classList.remove('show'); setsShown += now - setsAt; } else if (setsSwap) { setsI = (setsI + 1) % (setsD.length || 1); setsShown = 0; }
+    B.remove('bsets'); setsFree = 0; setsSwap = 0; return;
   }
   if (!setsFree) setsFree = now;
   if (now - setsFree < 900) return;   // จอว่างครบ 0.9 วินาทีก่อน กันกะพริบระหว่างรูปต่อรูป
-  if (setsSwap) { if (now >= setsSwap) { setsSwap = 0; setsI = (setsI + 1) % setsD.length; setsDraw(setsD[setsI]); setsAt = now; box.classList.add('show'); } return; }
-  if (!on) { if (setsI < 0 || setsI >= setsD.length) setsI = 0; setsDraw(setsD[setsI]); setsAt = now; box.classList.add('show'); document.body.classList.add('bsets'); return; }   // กลับมาจากรูปอื่น → ใบเดิมขึ้นต่อ นับเวลาใหม่
-  if (setsD.length > 1 && now - setsAt >= setsSec * 1000) { box.classList.remove('show'); setsSwap = now + 420; }
+  const put = need => { setsNeed = need; setsDraw(setsD[setsI]); setsAt = now; box.classList.add('show'); B.add('bsets'); };
+  if (setsSwap) { if (now >= setsSwap) { setsSwap = 0; setsI = (setsI + 1) % setsD.length; setsShown = 0; put(full); } return; }
+  if (!on) {
+    if (setsI < 0 || setsI >= setsD.length) { setsI = 0; setsShown = 0; }
+    else if (setsShown >= full - 1000) { setsI = (setsI + 1) % setsD.length; setsShown = 0; }   // ใบนี้ขึ้นครบเวลาไปแล้ว → ใบถัดไป
+    put(Math.max(full - setsShown, full / 2)); return;
+  }
+  if (setsD.length > 1 && now - setsAt >= setsNeed) { box.classList.remove('show'); setsSwap = now + 420; }
 }
 setInterval(setsTick, 250);
+if (document.fonts) { document.fonts.load('400 40px BrumePromptR', 'ก').catch(() => {}); const again = () => { setsWm.clear(); if (shows('bset') && setsD[setsI]) setsDraw(setsD[setsI]); }; document.fonts.ready.then(again); document.fonts.addEventListener('loadingdone', again); }   // ฟอนต์มาทีหลัง → วัดใหม่
 let talkTimer = 0, lastSayAt = 0, handled = 0;
 function setBg(mode){ const h = document.documentElement; h.classList.remove('bg-dark', 'bg-green'); if (mode === 'dark' || mode === 'green') h.classList.add('bg-' + mode); }
 { const q = (location.search + location.hash).match(/bg=(dark|green)/); if (q) setBg(q[1]); }
