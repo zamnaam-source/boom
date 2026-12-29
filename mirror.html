@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>กระจกบูม</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-apple-system,"Sukhumvit Set","Thonburi",sans-serif;color:#fff}
+#v{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000}
+#v.all{object-fit:contain}
+#bar{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(rgba(0,0,0,.72),rgba(0,0,0,0));transition:opacity .4s}
+#bar.hide{opacity:0;pointer-events:none}
+button,select{font:inherit;font-size:15px;color:#fff;background:rgba(40,40,40,.86);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:7px 12px;cursor:pointer}
+button:hover{background:rgba(80,80,80,.9)}
+#ver{margin-left:auto;font-size:12px;opacity:.7}
+#msg{position:fixed;left:0;right:0;top:38%;text-align:center;font-size:20px;line-height:1.6;padding:0 24px;text-shadow:0 1px 4px #000}
+#msg:empty{display:none}
+#away{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;font-size:20px;line-height:1.6;padding:0 24px;background:#111}
+body.pip #away{display:flex}
+body.pip #msg{display:none}
+</style>
+</head>
+<body>
+<video id="v" autoplay muted playsinline></video>
+<div id="msg">กำลังเปิดกล้อง…</div>
+<div id="away">กระจกลอยเปิดอยู่<br>ปิดหน้าต่างเล็กเมื่อไร ภาพจะกลับมาที่หน้านี้</div>
+<div id="bar">
+  <button id="bPip" hidden>กระจกลอย (อยู่บนสุด)</button>
+  <button id="bFit">เต็มภาพ</button>
+  <select id="sCam" hidden></select>
+  <span id="ver"></span>
+</div>
+<script>
+'use strict';
+/* กระจกบูม: ภาพกล้องกลับซ้ายขวาแบบส่องกระจก ให้พี่ดูเองระหว่างไลฟ์
+   หน้านี้ไม่ส่งภาพไปไหน ไม่ขอไมค์ ไม่มีเสียง ไม่คุยกับหลังบ้านหรือจอบูม */
+const VERSION = 'กระจกบูม รุ่น 1.0 · 29 ธ.ค. 2569';
+const $ = id => document.getElementById(id);
+const v = $('v'), msg = $('msg'), bar = $('bar'), bPip = $('bPip'), bFit = $('bFit'), sCam = $('sCam');
+$('ver').textContent = VERSION;
+let stream = null, pip = null, camId = '';
+try { camId = localStorage.getItem('boom-mirror-cam') || ''; } catch (e) {}
+
+const WHY = {
+  NotAllowedError: 'ยังไม่ได้อนุญาตกล้องให้หน้านี้<br>กดรูปกล้องหรือรูปกุญแจที่ช่องที่อยู่เว็บ แล้วเลือก อนุญาต จากนั้นโหลดหน้าใหม่',
+  NotFoundError: 'ไม่พบกล้องในเครื่องนี้',
+  NotReadableError: 'เปิดกล้องไม่ได้ กล้องอาจถูกแอปอื่นใช้อยู่และแบ่งให้หน้านี้ไม่ได้',
+  OverconstrainedError: 'กล้องที่เคยเลือกไว้ไม่อยู่แล้ว โหลดหน้าใหม่อีกครั้ง'
+};
+
+async function start() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.innerHTML = 'เบราว์เซอร์นี้เปิดกล้องจากหน้าเว็บไม่ได้'; return; }
+  msg.textContent = 'กำลังเปิดกล้อง…';
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  const video = { width: { ideal: 1280 }, height: { ideal: 720 } };
+  if (camId) video.deviceId = { exact: camId };
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  } catch (e) {
+    if (camId && e && e.name === 'OverconstrainedError') { camId = ''; try { localStorage.removeItem('boom-mirror-cam'); } catch (x) {} return start(); }
+    msg.innerHTML = WHY[e && e.name] || ('เปิดกล้องไม่ได้ (' + (e && e.name || e) + ')');
+    return;
+  }
+  v.srcObject = stream;
+  msg.textContent = '';
+  const tr = stream.getVideoTracks()[0];
+  if (tr) tr.onended = () => { msg.innerHTML = 'กล้องหยุดส่งภาพ โหลดหน้าใหม่เพื่อเปิดอีกครั้ง'; };
+  cams(tr);
+}
+
+async function cams(tr) {
+  let list = [];
+  try { list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
+  const now = tr && tr.getSettings ? tr.getSettings().deviceId : '';
+  sCam.textContent = '';
+  list.forEach((d, i) => { const o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ('กล้อง ' + (i + 1)); if (d.deviceId === now) o.selected = true; sCam.append(o); });
+  sCam.hidden = list.length < 2;
+}
+sCam.onchange = () => { camId = sCam.value; try { localStorage.setItem('boom-mirror-cam', camId); } catch (e) {} start(); };
+
+bFit.onclick = () => { const all = v.classList.toggle('all'); bFit.textContent = all ? 'ครอบเต็มกรอบ' : 'เต็มภาพ'; };
+
+/* กระจกลอย: หน้าต่างเล็กทรงมือถือ อยู่บนทุกหน้าต่าง (Edge และ Chrome) */
+if ('documentPictureInPicture' in window) {
+  bPip.hidden = false;
+  bPip.onclick = async () => {
+    if (pip) { pip.close(); return; }
+    try { pip = await documentPictureInPicture.requestWindow({ width: 270, height: 480 }); }
+    catch (e) { msg.innerHTML = 'เปิดกระจกลอยไม่ได้ (' + (e && e.name || e) + ')'; return; }
+    const d = pip.document;
+    d.title = 'กระจกบูม';
+    const st = d.createElement('style');
+    st.textContent = 'html,body{margin:0;height:100%;background:#000;overflow:hidden}video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);background:#000}video.all{object-fit:contain}';
+    d.head.append(st);
+    d.body.append(v);
+    v.play().catch(() => {});
+    document.body.classList.add('pip');
+    bPip.textContent = 'ปิดกระจกลอย';
+    pip.addEventListener('pagehide', () => {
+      document.body.prepend(v);
+      v.play().catch(() => {});
+      document.body.classList.remove('pip');
+      bPip.textContent = 'กระจกลอย (อยู่บนสุด)';
+      pip = null;
+    });
+  };
+}
+
+/* แถบปุ่มซ่อนเองเมื่อไม่ขยับเมาส์ */
+let hideT = 0;
+function wake() { bar.classList.remove('hide'); clearTimeout(hideT); hideT = setTimeout(() => bar.classList.add('hide'), 3500); }
+addEventListener('mousemove', wake); addEventListener('pointerdown', wake); wake();
+
+start();
+</script>
+</body>
+</html>
